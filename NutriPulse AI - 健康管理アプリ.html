@@ -1,0 +1,3856 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0b0e14" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>NutriPulse AI - モダン健康・栄養管理</title>
+  <!-- Google Identity Services (OAuth 2.0 Token Client) -->
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <style>
+    /* ==========================================================================
+       Design Tokens & Base Reset
+       ========================================================================== */
+    :root {
+      --bg-outer: #05070a;
+      --bg-app: #0b0e14;
+      --bg-card: #151a23;
+      --bg-card-hover: #1c222e;
+      --bg-input: #0f131a;
+      --border-subtle: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.16);
+
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+
+      --accent: #00e5a0;
+      --accent-dim: rgba(0, 229, 160, 0.14);
+      --accent-glow: rgba(0, 229, 160, 0.35);
+
+      --status-good: #00e5a0;
+      --status-low: #38bdf8;
+      --status-warn: #f59e0b;
+      --status-high: #fb7185;
+
+      --radius-sm: 10px;
+      --radius-md: 16px;
+      --radius-lg: 22px;
+      --radius-pill: 9999px;
+
+      --nav-height: 70px;
+      --header-height: 60px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Inter", "Hiragino Kaku Gothic ProN", "Hiragino Sans", Meiryo, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      height: 100%;
+      background-color: var(--bg-outer);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.5;
+      overflow-x: hidden;
+    }
+
+    .tabular {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* ==========================================================================
+       App Shell (Mobile-First 460px Frame)
+       ========================================================================== */
+    .app-viewport {
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 0;
+    }
+
+    @media (min-width: 520px) {
+      .app-viewport {
+        padding: 18px 0;
+      }
+    }
+
+    .app-shell {
+      width: 100%;
+      max-width: 460px;
+      min-height: 100vh;
+      background-color: var(--bg-app);
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+
+    @media (min-width: 520px) {
+      .app-shell {
+        min-height: calc(100vh - 36px);
+        border-radius: 28px;
+        border: 1px solid var(--border-subtle);
+        box-shadow: 0 24px 64px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(255, 255, 255, 0.04);
+      }
+    }
+
+    /* ==========================================================================
+       Top Header & Date Navigator
+       ========================================================================== */
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      height: var(--header-height);
+      background: rgba(11, 14, 20, 0.9);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 14px;
+    }
+
+    .brand-mark {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-weight: 800;
+      font-size: 15px;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 10px var(--accent-glow);
+    }
+
+    .date-nav {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-pill);
+      padding: 3px 6px;
+    }
+
+    .date-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-secondary);
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .date-btn:hover {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text-primary);
+    }
+
+    .date-picker-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .date-label {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--text-primary);
+      padding: 4px 6px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .date-input-hidden {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      cursor: pointer;
+      width: 100%;
+    }
+
+    .today-pill {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--accent);
+      background: var(--accent-dim);
+      border: none;
+      border-radius: var(--radius-pill);
+      padding: 5px 10px;
+      cursor: pointer;
+    }
+
+    /* ==========================================================================
+       Main Content & Common Cards / Buttons
+       ========================================================================== */
+    .main-content {
+      flex: 1;
+      padding: 14px 14px calc(var(--nav-height) + 30px);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 16px;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+      gap: 8px;
+    }
+
+    .card-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+
+    .card-subtitle {
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    .sample-banner {
+      background: linear-gradient(135deg, rgba(0, 229, 160, 0.14), rgba(56, 189, 248, 0.1));
+      border: 1px solid rgba(0, 229, 160, 0.3);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .sample-banner p {
+      font-size: 12px;
+      color: var(--text-primary);
+      line-height: 1.45;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border: none;
+      border-radius: var(--radius-sm);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 10px 14px;
+      cursor: pointer;
+      transition: transform 0.12s, opacity 0.15s, background 0.15s;
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #04130d;
+      box-shadow: 0 4px 16px rgba(0, 229, 160, 0.24);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      opacity: 0.92;
+    }
+
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.07);
+      color: var(--text-primary);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: rgba(255, 255, 255, 0.12);
+    }
+
+    .btn-danger {
+      background: rgba(251, 113, 133, 0.14);
+      color: var(--status-high);
+      border: 1px solid rgba(251, 113, 133, 0.3);
+    }
+
+    .btn-sm {
+      padding: 6px 10px;
+      font-size: 12px;
+      border-radius: 8px;
+    }
+
+    .btn-full {
+      width: 100%;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* ==========================================================================
+       Home: Score & Calorie Hero + PFC Summary
+       ========================================================================== */
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 126px 1fr;
+      gap: 14px;
+      align-items: center;
+    }
+
+    .ring-wrap {
+      position: relative;
+      width: 124px;
+      height: 124px;
+      margin: 0 auto;
+    }
+
+    .ring-center {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+
+    .ring-label {
+      font-size: 10px;
+      color: var(--text-secondary);
+      font-weight: 600;
+      letter-spacing: 0.04em;
+    }
+
+    .ring-value {
+      font-size: 32px;
+      font-weight: 800;
+      line-height: 1.05;
+      color: var(--text-primary);
+    }
+
+    .ring-unit {
+      font-size: 11px;
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    .cal-stats {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .cal-remain-val {
+      font-size: 24px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+    }
+
+    .cal-mini-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .cal-mini-box {
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 7px 6px;
+      text-align: center;
+    }
+
+    .cal-mini-box .lbl {
+      font-size: 10px;
+      color: var(--text-muted);
+      display: block;
+    }
+
+    .cal-mini-box .val {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .pfc-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    .pfc-item {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .pfc-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      gap: 4px;
+    }
+
+    .pfc-head .name {
+      color: var(--text-secondary);
+      font-weight: 600;
+    }
+
+    .pfc-head .num {
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .bar-track {
+      height: 6px;
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: var(--radius-pill);
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      border-radius: var(--radius-pill);
+      transition: width 0.35s ease;
+    }
+
+    /* ==========================================================================
+       Google Health Card & AI Nutrition Coach Card
+       ========================================================================== */
+    .gh-card {
+      background: linear-gradient(155deg, #141c28 0%, #111620 100%);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+    }
+
+    .gh-badge {
+      display: inline-flex;
+      align-items: center;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: var(--radius-pill);
+      background: rgba(56, 189, 248, 0.16);
+      color: #38bdf8;
+    }
+
+    .gh-error-box {
+      background: rgba(251, 113, 133, 0.1);
+      border: 1px solid rgba(251, 113, 133, 0.3);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 11.5px;
+      color: #fda4af;
+      line-height: 1.5;
+      white-space: pre-line;
+      margin-top: 10px;
+      word-break: break-word;
+    }
+
+    .origin-box {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 12px;
+      color: var(--text-secondary);
+      word-break: break-all;
+    }
+
+    .coach-card {
+      background: linear-gradient(160deg, #161d29 0%, #121721 100%);
+      border: 1px solid rgba(0, 229, 160, 0.22);
+    }
+
+    .coach-top {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+    }
+
+    .coach-avatar {
+      width: 44px;
+      height: 44px;
+      border-radius: 14px;
+      background: var(--accent-dim);
+      border: 1px solid rgba(0, 229, 160, 0.35);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .coach-body {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .coach-headline {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin-bottom: 4px;
+    }
+
+    .coach-text {
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      line-height: 1.55;
+      white-space: pre-line;
+    }
+
+    .coach-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 10px;
+    }
+
+    .tag, .nut-badge {
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: var(--radius-pill);
+      background: rgba(255, 255, 255, 0.07);
+      color: var(--text-secondary);
+    }
+
+    .tag-good { background: rgba(0, 229, 160, 0.14); color: var(--status-good); }
+    .tag-low  { background: rgba(56, 189, 248, 0.14); color: var(--status-low); }
+    .tag-warn { background: rgba(245, 158, 11, 0.14); color: var(--status-warn); }
+    .tag-high { background: rgba(251, 113, 133, 0.14); color: var(--status-high); }
+
+    /* ==========================================================================
+       Quick Cards & Meal / Exercise Lists
+       ========================================================================== */
+    .quick-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .quick-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    .quick-card:hover {
+      background: var(--bg-card-hover);
+      border-color: var(--border-strong);
+    }
+
+    .quick-meta .lbl {
+      font-size: 11px;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+
+    .quick-meta .val {
+      font-size: 17px;
+      font-weight: 800;
+      color: var(--text-primary);
+    }
+
+    .quick-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.06);
+      display: grid;
+      place-items: center;
+      font-size: 16px;
+      flex-shrink: 0;
+    }
+
+    .meal-section {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .meal-group {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+    }
+
+    .meal-group-head {
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .meal-group-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 13.5px;
+    }
+
+    .meal-group-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 12.5px;
+      color: var(--text-secondary);
+    }
+
+    .meal-add-mini {
+      width: 26px;
+      height: 26px;
+      border-radius: 8px;
+      border: 1px solid rgba(0, 229, 160, 0.35);
+      background: var(--accent-dim);
+      color: var(--accent);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      font-weight: 800;
+      font-size: 15px;
+      line-height: 1;
+    }
+
+    .meal-items {
+      border-top: 1px solid var(--border-subtle);
+      padding: 6px 14px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .meal-item-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 6px 0;
+      border-bottom: 1px dashed rgba(255, 255, 255, 0.06);
+    }
+
+    .meal-item-row:last-child {
+      border-bottom: none;
+    }
+
+    .meal-item-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .meal-item-name {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .meal-item-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .meal-item-kcal {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--text-primary);
+      white-space: nowrap;
+      margin-right: 2px;
+    }
+
+    .icon-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      width: 26px;
+      height: 26px;
+      border-radius: 6px;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      font-size: 13px;
+      flex-shrink: 0;
+    }
+
+    .icon-btn.edit:hover {
+      background: rgba(0, 229, 160, 0.14);
+      color: var(--accent);
+    }
+
+    .icon-btn.del:hover {
+      background: rgba(251, 113, 133, 0.14);
+      color: var(--status-high);
+    }
+
+    /* ==========================================================================
+       Nutrients Tab (12 Nutrients Balance Bars)
+       ========================================================================== */
+    .nutrient-list {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .nut-row {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .nut-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .nut-name-wrap {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .nut-name {
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .nut-vals {
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .nut-vals strong {
+      color: var(--text-primary);
+    }
+
+    .nut-bar-outer {
+      position: relative;
+      height: 10px;
+      background: rgba(255, 255, 255, 0.07);
+      border-radius: var(--radius-pill);
+      overflow: hidden;
+    }
+
+    .nut-zone {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      background: rgba(255, 255, 255, 0.1);
+      border-left: 1px dashed rgba(255, 255, 255, 0.35);
+      border-right: 1px dashed rgba(255, 255, 255, 0.35);
+      pointer-events: none;
+    }
+
+    .nut-fill {
+      position: relative;
+      z-index: 1;
+      height: 100%;
+      border-radius: var(--radius-pill);
+      transition: width 0.35s ease;
+    }
+
+    .legend-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 11px;
+      color: var(--text-secondary);
+    }
+
+    .legend-dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      margin-right: 4px;
+    }
+
+    /* ==========================================================================
+       Graphs Tab & Mode Switchers
+       ========================================================================== */
+    .seg-control {
+      display: inline-flex;
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 3px;
+      gap: 3px;
+    }
+
+    .seg-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 6px 12px;
+      border-radius: 7px;
+      cursor: pointer;
+    }
+
+    .seg-btn.active {
+      background: var(--bg-card-hover);
+      color: var(--accent);
+    }
+
+    .mode-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      background: var(--bg-input);
+      border-radius: 10px;
+      padding: 3px;
+      gap: 3px;
+    }
+
+    .mode-tabs-4 {
+      grid-template-columns: repeat(4, 1fr);
+    }
+
+    .mode-tab {
+      background: transparent;
+      border: none;
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 7px 6px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .mode-tab.active {
+      background: var(--bg-card-hover);
+      color: var(--text-primary);
+    }
+
+    .chart-box {
+      width: 100%;
+      overflow: hidden;
+    }
+
+    .chart-box svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    /* ==========================================================================
+       Settings & Form Controls
+       ========================================================================== */
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      margin-bottom: 10px;
+    }
+
+    .form-group.full {
+      grid-column: 1 / -1;
+    }
+
+    .form-label {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .input, .select, .textarea {
+      width: 100%;
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 13.5px;
+      padding: 10px 12px;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    .input:focus, .select:focus, .textarea:focus {
+      border-color: var(--accent);
+    }
+
+    .textarea {
+      resize: vertical;
+      min-height: 76px;
+    }
+
+    .helper-text {
+      font-size: 11px;
+      color: var(--text-muted);
+      line-height: 1.45;
+    }
+
+    .mult-row {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .mult-btn {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+      font-family: inherit;
+      border-radius: 7px;
+      padding: 4px 9px;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .mult-btn.active {
+      background: var(--accent-dim);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    /* ==========================================================================
+       Bottom Navigation & Center FAB
+       ========================================================================== */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100%;
+      max-width: 460px;
+      height: var(--nav-height);
+      background: rgba(15, 19, 26, 0.94);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-top: 1px solid var(--border-subtle);
+      display: grid;
+      grid-template-columns: 1fr 1fr 72px 1fr 1fr;
+      align-items: center;
+      z-index: 40;
+      padding-bottom: env(safe-area-inset-bottom, 0);
+    }
+
+    @media (min-width: 520px) {
+      .bottom-nav {
+        bottom: 18px;
+        border-radius: 0 0 28px 28px;
+      }
+    }
+
+    .nav-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      font-family: inherit;
+      font-size: 10.5px;
+      font-weight: 600;
+      cursor: pointer;
+      height: 100%;
+      transition: color 0.15s;
+    }
+
+    .nav-btn.active {
+      color: var(--accent);
+    }
+
+    .fab-slot {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      position: relative;
+    }
+
+    .fab-btn {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      border: 3px solid var(--bg-app);
+      background: linear-gradient(135deg, #00e5a0, #00b884);
+      color: #04130d;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      transform: translateY(-16px);
+      box-shadow: 0 8px 24px rgba(0, 229, 160, 0.4);
+      transition: transform 0.15s, box-shadow 0.15s;
+    }
+
+    .fab-btn:hover {
+      transform: translateY(-18px) scale(1.04);
+    }
+
+    .fab-btn:active {
+      transform: translateY(-15px) scale(0.96);
+    }
+
+    /* ==========================================================================
+       Modal Sheet
+       ========================================================================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      backdrop-filter: blur(4px);
+      z-index: 60;
+      display: none;
+      justify-content: center;
+      align-items: flex-end;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    @media (min-width: 520px) {
+      .modal-backdrop {
+        align-items: center;
+        padding: 16px;
+      }
+    }
+
+    .sheet {
+      width: 100%;
+      max-width: 460px;
+      max-height: 90vh;
+      background: var(--bg-card);
+      border: 1px solid var(--border-strong);
+      border-radius: 24px 24px 0 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      animation: sheetUp 0.2s ease-out;
+    }
+
+    @media (min-width: 520px) {
+      .sheet {
+        border-radius: 24px;
+      }
+    }
+
+    @keyframes sheetUp {
+      from { transform: translateY(24px); opacity: 0.4; }
+      to   { transform: translateY(0); opacity: 1; }
+    }
+
+    .sheet-header {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .sheet-title {
+      font-size: 15px;
+      font-weight: 800;
+    }
+
+    .sheet-close {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text-primary);
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      font-size: 16px;
+    }
+
+    .sheet-body {
+      padding: 16px;
+      overflow-y: auto;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .pill-tabs {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+
+    .pill-tab {
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+      font-family: inherit;
+      border-radius: 10px;
+      padding: 8px 4px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: center;
+    }
+
+    .pill-tab.active {
+      background: var(--accent-dim);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .photo-zone {
+      border: 1.5px dashed rgba(0, 229, 160, 0.4);
+      background: rgba(0, 229, 160, 0.04);
+      border-radius: var(--radius-md);
+      padding: 16px;
+      text-align: center;
+      cursor: pointer;
+      display: block;
+      transition: background 0.15s;
+    }
+
+    .photo-zone:hover {
+      background: rgba(0, 229, 160, 0.08);
+    }
+
+    .photo-preview-wrap {
+      position: relative;
+      border-radius: 12px;
+      overflow: hidden;
+      max-height: 200px;
+      display: flex;
+      justify-content: center;
+      background: #000;
+    }
+
+    .photo-preview-wrap img {
+      max-width: 100%;
+      max-height: 200px;
+      object-fit: contain;
+    }
+
+    .photo-remove-btn {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      background: rgba(0, 0, 0, 0.78);
+      color: #fff;
+      border: none;
+      border-radius: 50%;
+      width: 28px;
+      height: 28px;
+      cursor: pointer;
+    }
+
+    .ai-item-card {
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .ai-item-card.unchecked {
+      opacity: 0.45;
+    }
+
+    .ai-item-top {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .ai-check {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--accent);
+      margin-top: 2px;
+      cursor: pointer;
+    }
+
+    .preset-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 320px;
+      overflow-y: auto;
+    }
+
+    .preset-row {
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .spinner {
+      width: 16px;
+      height: 16px;
+      border: 2.5px solid rgba(4, 19, 13, 0.25);
+      border-top-color: #04130d;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+
+    .spinner-light {
+      border-color: rgba(255, 255, 255, 0.2);
+      border-top-color: var(--accent);
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* ==========================================================================
+       Toast Notification (Clean Rounded Rect, Multi-Line Safe)
+       ========================================================================== */
+    .toast {
+      position: fixed;
+      top: 70px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-10px);
+      background: #1e293b;
+      color: #f8fafc;
+      border: 1px solid rgba(0, 229, 160, 0.4);
+      padding: 10px 16px;
+      border-radius: 14px;
+      font-size: 12.5px;
+      font-weight: 600;
+      line-height: 1.45;
+      z-index: 100;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+      max-width: min(380px, 90vw);
+      word-break: break-word;
+      text-align: left;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <div class="app-viewport">
+    <div class="app-shell">
+      <!-- Top Sticky Header -->
+      <header class="app-header">
+        <div class="brand-mark">
+          <span class="brand-dot"></span>
+          <span>NutriPulse</span>
+        </div>
+        <div class="date-nav">
+          <button class="date-btn" id="btnPrevDate" title="前日" aria-label="前日">◀</button>
+          <div class="date-picker-wrap">
+            <span class="date-label tabular" id="headerDateLabel">今日</span>
+            <input type="date" class="date-input-hidden" id="headerDatePicker" aria-label="日付を選択" />
+          </div>
+          <button class="date-btn" id="btnNextDate" title="翌日" aria-label="翌日">▶</button>
+        </div>
+        <button class="today-pill" id="btnGoToday">今日</button>
+      </header>
+
+      <!-- Main View Container -->
+      <main class="main-content" id="mainContent"></main>
+
+      <!-- Bottom Fixed Navigation + Center FAB -->
+      <nav class="bottom-nav" id="bottomNav">
+        <button class="nav-btn active" data-tab="home">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+          <span>ホーム</span>
+        </button>
+        <button class="nav-btn" data-tab="nutrients">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+          <span>栄養詳細</span>
+        </button>
+        <div class="fab-slot">
+          <button class="fab-btn" id="btnOpenMealModal" title="AI食事解析・記録" aria-label="AI食事解析・記録">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          </button>
+        </div>
+        <button class="nav-btn" data-tab="graphs">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+          <span>グラフ</span>
+        </button>
+        <button class="nav-btn" data-tab="settings">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          <span>設定</span>
+        </button>
+      </nav>
+    </div>
+  </div>
+
+  <!-- Modal Backdrop -->
+  <div class="modal-backdrop" id="modalBackdrop">
+    <div class="sheet" id="modalSheet"></div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="toast" id="toast"></div>
+
+  <script>
+    'use strict';
+
+    /* ==========================================================================
+       SECTION 1: 定数・栄養基準・内蔵食品（55品目・全12栄養素）／運動マスタ
+       ========================================================================== */
+    const STORAGE_KEY = 'nutripulse_ai_v1_state';
+    const DEFAULT_AI_MODEL = 'gemini-3.5-flash-lite';
+    const AI_MODEL_PRESETS = ['gemini-3.5-flash-lite', 'gemini-3.6-flash', 'gemini-3.8-flash'];
+
+    const MEAL_MULT_OPTIONS = [
+      { value: 0.25, label: '1/4' },
+      { value: 0.33, label: '1/3' },
+      { value: 0.5,  label: '0.5x' },
+      { value: 1,    label: '1x' },
+      { value: 1.5,  label: '1.5x' },
+      { value: 2,    label: '2x' }
+    ];
+
+    const MEAL_TYPES = [
+      { id: 'breakfast', label: '朝食', icon: '🌅' },
+      { id: 'lunch',     label: '昼食', icon: '☀️' },
+      { id: 'dinner',    label: '夕食', icon: '🌙' },
+      { id: 'snack',     label: '間食', icon: '☕' }
+    ];
+
+    const NUTRIENT_META = [
+      { key: 'kcal',    label: 'エネルギー', unit: 'kcal',  digits: 0, type: 'range', minRatio: 0.85, maxRatio: 1.10 },
+      { key: 'protein', label: 'たんぱく質', unit: 'g',     digits: 1, type: 'min',   minRatio: 0.85, maxRatio: 1.40 },
+      { key: 'fat',     label: '脂質',       unit: 'g',     digits: 1, type: 'limit', minRatio: 0.70, maxRatio: 1.10 },
+      { key: 'carb',    label: '炭水化物',   unit: 'g',     digits: 1, type: 'range', minRatio: 0.80, maxRatio: 1.15 },
+      { key: 'fiber',   label: '食物繊維',   unit: 'g',     digits: 1, type: 'min',   minRatio: 0.85, maxRatio: 2.00 },
+      { key: 'salt',    label: '食塩相当量', unit: 'g',     digits: 1, type: 'max',   minRatio: 0.00, maxRatio: 1.00 },
+      { key: 'calcium', label: 'カルシウム', unit: 'mg',    digits: 0, type: 'min',   minRatio: 0.80, maxRatio: 2.50 },
+      { key: 'iron',    label: '鉄',         unit: 'mg',    digits: 1, type: 'min',   minRatio: 0.80, maxRatio: 2.50 },
+      { key: 'vitA',    label: 'ビタミンA',  unit: 'μgRAE', digits: 0, type: 'min',   minRatio: 0.80, maxRatio: 2.50 },
+      { key: 'vitB1',   label: 'ビタミンB1', unit: 'mg',    digits: 2, type: 'min',   minRatio: 0.80, maxRatio: 3.00 },
+      { key: 'vitC',    label: 'ビタミンC',  unit: 'mg',    digits: 0, type: 'min',   minRatio: 0.80, maxRatio: 3.00 },
+      { key: 'vitD',    label: 'ビタミンD',  unit: 'μg',    digits: 1, type: 'min',   minRatio: 0.80, maxRatio: 3.00 }
+    ];
+
+    // 55品目の定番食品マスタ:
+    // [id, name, category, unit, kcal, protein, fat, carb, fiber, salt, calcium, iron, vitA, vitB1, vitC, vitD]
+    const RAW_FOOD_MASTER = [
+      ['rice',       '白米（普通盛り150g）',      '主食',  '1杯',  234,  3.8,  0.5,  55.7, 2.3, 0.0,   5, 0.2,   0, 0.03,  0,  0.0],
+      ['genmai',     '玄米ごはん（150g）',        '主食',  '1杯',  228,  4.2,  1.5,  53.4, 2.1, 0.0,  11, 0.9,   0, 0.24,  0,  0.0],
+      ['toast',      '食パン（6枚切り1枚）',      '主食',  '1枚',  149,  5.3,  2.5,  27.8, 2.5, 0.7,  16, 0.4,   0, 0.05,  0,  0.0],
+      ['oatmeal',    'オートミール（40g）',       '主食',  '1食',  140,  5.5,  2.3,  27.6, 3.8, 0.0,  19, 1.6,   0, 0.08,  0,  0.0],
+      ['onigiri_s',  '鮭おにぎり（コンビニ）',    '主食',  '1個',  185,  5.8,  1.6,  37.2, 1.2, 1.2,  15, 0.4,  10, 0.05,  0,  3.5],
+      ['onigiri_t',  'ツナマヨおにぎり',          '主食',  '1個',  228,  5.2,  5.6,  39.0, 1.1, 1.3,  12, 0.4,   8, 0.04,  0,  0.8],
+      ['soba',       'かけそば',                  '麺類',  '1杯',  315, 12.5,  1.8,  62.0, 4.2, 4.2,  38, 1.8,   5, 0.14,  0,  0.0],
+      ['udon',       'かけうどん',                '麺類',  '1杯',  305,  8.2,  1.2,  64.5, 2.2, 4.5,  25, 0.5,   2, 0.06,  0,  0.0],
+      ['ramen',      '醤油ラーメン',              '麺類',  '1杯',  520, 21.0, 12.5,  76.0, 3.5, 6.2,  55, 1.6,  30, 0.25,  4,  0.5],
+      ['pasta',      'ミートソースパスタ',        '麺類',  '1皿',  610, 22.0, 16.5,  92.0, 4.8, 2.8,  65, 2.1,  95, 0.22, 14,  0.4],
+      ['gyudon',     '牛丼（並盛）',              '丼物',  '1杯',  652, 20.4, 21.5,  93.2, 3.4, 2.7,  48, 2.6,  18, 0.15,  5,  0.2],
+      ['oyakodon',   '親子丼',                    '丼物',  '1杯',  625, 28.5, 14.2,  91.0, 2.5, 3.1,  68, 2.0, 165, 0.18,  4,  1.6],
+      ['curry',      'ビーフカレー',              '丼物',  '1皿',  720, 18.0, 22.0, 108.0, 5.2, 3.2,  58, 2.5, 140, 0.16, 16,  0.3],
+      ['chahan',     'チャーハン',                '丼物',  '1皿',  590, 15.5, 20.5,  84.0, 2.4, 3.4,  45, 1.5,  85, 0.24,  5,  1.0],
+      ['salad_chk',  'サラダチキン（プレーン）',  '主菜',  '1個',  115, 24.5,  1.4,   0.5, 0.0, 1.3,   6, 0.4,  12, 0.09,  0,  0.2],
+      ['grilled_s',  '焼き鮭（1切れ）',           '主菜',  '1切',  135, 19.8,  5.4,   0.1, 0.0, 1.2,  14, 0.5,  32, 0.16,  0, 25.6],
+      ['saba_shio',  'サバの塩焼き',              '主菜',  '1切',  245, 20.5, 17.2,   0.3, 0.0, 1.4,  18, 1.3,  38, 0.18,  0,  9.5],
+      ['shogayaki',  '豚の生姜焼き',              '主菜',  '1皿',  365, 24.2, 23.5,  12.5, 1.4, 2.3,  22, 1.2,  15, 0.85,  8,  0.4],
+      ['karaage',    '鶏の唐揚げ（4個）',         '主菜',  '1皿',  380, 22.0, 24.0,  18.0, 0.6, 1.8,  15, 0.9,  35, 0.12,  2,  0.3],
+      ['hamburg',    'デミグラスハンバーグ',      '主菜',  '1個',  395, 21.5, 25.0,  19.5, 1.6, 2.2,  34, 2.3,  48, 0.26,  6,  0.6],
+      ['steak',      '牛赤身ステーキ（150g）',    '主菜',  '1皿',  255, 31.0, 12.5,   0.6, 0.0, 1.1,  10, 3.6,  12, 0.14,  0,  0.3],
+      ['egg_boil',   'ゆで卵（1個）',             '主菜',  '1個',   76,  6.2,  5.2,   0.2, 0.0, 0.2,  26, 0.9,  84, 0.03,  0,  1.9],
+      ['tamagoyaki', 'だし巻き卵（2切れ）',       '主菜',  '2切',  115,  7.2,  7.8,   3.6, 0.0, 0.8,  32, 1.0,  95, 0.04,  0,  2.0],
+      ['natto',      '納豆（1パック）',           '副菜',  '1個',   95,  8.2,  5.0,   6.0, 3.3, 0.6,  45, 1.6,   0, 0.04,  0,  0.0],
+      ['tofu',       '冷奴（絹ごし150g）',        '副菜',  '1丁',   84,  7.4,  4.5,   3.0, 0.5, 0.5,  65, 1.2,   0, 0.08,  0,  0.0],
+      ['miso_soup',  '豆腐とわかめの味噌汁',      '汁物',  '1杯',   48,  3.2,  1.4,   5.5, 1.2, 1.5,  42, 0.7,  12, 0.03,  2,  0.0],
+      ['tonjiru',    '豚汁',                      '汁物',  '1杯',  145,  8.2,  7.4,  11.2, 2.6, 1.9,  38, 0.9, 145, 0.22, 10,  0.2],
+      ['salad_grn',  'グリーンサラダ（ドレ付）',  '副菜',  '1皿',   75,  1.6,  5.2,   5.6, 2.2, 0.7,  36, 0.6, 120, 0.06, 22,  0.0],
+      ['broccoli',   '茹でブロッコリー（80g）',   '副菜',  '1皿',   24,  2.8,  0.4,   4.2, 3.0, 0.0,  30, 0.8,  65, 0.08, 44,  0.0],
+      ['spinach',    'ほうれん草のおひたし',      '副菜',  '1皿',   28,  2.4,  0.4,   3.5, 2.5, 0.6,  52, 1.8, 350, 0.06, 18,  0.0],
+      ['hijiki',     'ひじきの煮物',              '副菜',  '1小鉢', 68,  2.8,  2.2,   9.2, 3.2, 1.1,  92, 2.4,  85, 0.04,  2,  0.0],
+      ['kinpira',    'きんぴらごぼう',            '副菜',  '1小鉢', 82,  1.5,  3.2,  12.0, 3.4, 1.0,  28, 0.5,  90, 0.03,  2,  0.0],
+      ['kimchi',     '白菜キムチ（50g）',         '副菜',  '1小鉢', 23,  1.4,  0.2,   4.2, 1.4, 1.4,  22, 0.3,  25, 0.05,  8,  0.0],
+      ['tomato',     'ミニトマト（5個）',         '副菜',  '5個',   22,  0.8,  0.1,   5.2, 1.1, 0.0,   9, 0.3,  60, 0.06, 24,  0.0],
+      ['avocado',    'アボカド（1/2個）',         '副菜',  '半個', 130,  1.8, 12.5,   4.4, 3.8, 0.0,   6, 0.5,  40, 0.07, 10,  0.0],
+      ['edamame',    '茹で枝豆（50g）',           '副菜',  '1皿',   67,  5.8,  3.1,   4.4, 2.3, 0.4,  29, 1.2,  14, 0.12,  8,  0.0],
+      ['kinoko',     'きのこソテー（100g）',      '副菜',  '1皿',   65,  2.6,  4.2,   5.8, 3.6, 0.7,   8, 0.5,   0, 0.12,  2,  4.5],
+      ['yasai_it',   '肉野菜炒め',                '主菜',  '1皿',  285, 14.5, 18.2,  15.6, 4.2, 2.2,  64, 1.6, 180, 0.34, 48,  0.2],
+      ['bento_kar',  '唐揚げ弁当',                '弁当',  '1個',  780, 29.0, 28.0,  98.0, 3.8, 3.5,  52, 1.8,  65, 0.22, 12,  0.4],
+      ['bento_s',    '幕の内弁当',                '弁当',  '1個',  690, 26.0, 19.5,  98.5, 5.4, 3.8,  95, 2.4, 140, 0.28, 18,  6.5],
+      ['sandwich',   'ミックスサンドイッチ',      '主食',  '1袋',  310, 12.5, 14.5,  31.0, 2.2, 1.6,  62, 1.1,  95, 0.12,  8,  1.0],
+      ['protein',    'ホエイプロテイン（1杯）',   '間食',  '1杯',  118, 22.0,  1.6,   3.8, 0.5, 0.2, 120, 1.2, 150, 0.35, 30,  1.5],
+      ['yogurt',     'プレーンヨーグルト（100g）','乳製品','1個',   62,  3.6,  3.0,   4.9, 0.0, 0.1, 120, 0.0,  33, 0.04,  1,  0.0],
+      ['milk',       '牛乳（200ml）',             '乳製品','1杯',  134,  6.6,  7.6,   9.6, 0.0, 0.2, 220, 0.0,  76, 0.08,  2,  0.6],
+      ['soymilk',    '無調整豆乳（200ml）',       '飲料',  '1杯',   92,  7.2,  4.0,   6.2, 0.4, 0.0,  30, 2.4,   0, 0.06,  0,  0.0],
+      ['latte_ns',   '無糖カフェラテ（M）',       '飲料',  '1杯',   95,  4.8,  5.2,   7.2, 0.0, 0.1, 155, 0.1,  50, 0.05,  0,  0.4],
+      ['coffee_b',   'ブラックコーヒー',          '飲料',  '1杯',    8,  0.4,  0.0,   1.4, 0.0, 0.0,   4, 0.0,   0, 0.00,  0,  0.0],
+      ['banana',     'バナナ（1本）',             '果物',  '1本',   86,  1.1,  0.2,  22.5, 1.1, 0.0,   6, 0.3,   5, 0.05, 16,  0.0],
+      ['apple',      'りんご（1/2個）',           '果物',  '半個',  70,  0.3,  0.2,  19.0, 1.8, 0.0,   5, 0.1,   3, 0.02,  5,  0.0],
+      ['kiwi',       'キウイフルーツ（1個）',     '果物',  '1個',   51,  1.0,  0.2,  13.0, 2.5, 0.0,  32, 0.3,   6, 0.02, 71,  0.0],
+      ['almonds',    '素焼きアーモンド（20粒）',  '間食',  '20粒', 122,  4.1, 10.8,   4.2, 2.1, 0.0,  50, 0.7,   0, 0.04,  0,  0.0],
+      ['choco_70',   '高カカオチョコ（3枚）',     '間食',  '3枚',   85,  1.6,  6.2,   6.5, 1.8, 0.0,  12, 0.8,   0, 0.01,  0,  0.0],
+      ['shortcake',  'ショートケーキ（1個）',     '間食',  '1個',  345,  4.8, 21.5,  34.0, 0.6, 0.2,  45, 0.5, 120, 0.05,  8,  0.8],
+      ['chips',      'ポテトチップス（1袋60g）',  '間食',  '1袋',  336,  2.8, 21.6,  32.8, 2.6, 0.6,  14, 0.6,   0, 0.09, 15,  0.0],
+      ['beer',       '生ビール（中ジョッキ）',    '飲料',  '1杯',  145,  1.1,  0.0,  11.2, 0.0, 0.0,   7, 0.0,   0, 0.02,  0,  0.0]
+    ];
+
+    const FOOD_MASTER = RAW_FOOD_MASTER.map(r => ({
+      id: r[0], name: r[1], category: r[2], unit: r[3],
+      kcal: r[4], protein: r[5], fat: r[6], carb: r[7],
+      fiber: r[8], salt: r[9], calcium: r[10], iron: r[11],
+      vitA: r[12], vitB1: r[13], vitC: r[14], vitD: r[15]
+    }));
+
+    const EXERCISE_MASTER = [
+      { id: 'walk',      name: 'ウォーキング',       mets: 3.5, icon: '🚶' },
+      { id: 'fast_walk', name: '早歩き',             mets: 4.5, icon: '🏃‍♂️' },
+      { id: 'run',       name: 'ランニング',         mets: 8.3, icon: '🏃' },
+      { id: 'weights',   name: '筋トレ（ウェイト）', mets: 5.0, icon: '🏋️' },
+      { id: 'hiit',      name: 'HIIT / サーキット',  mets: 8.0, icon: '🔥' },
+      { id: 'bike',      name: 'サイクリング',       mets: 6.8, icon: '🚴' },
+      { id: 'swim',      name: '水泳（クロール）',   mets: 7.0, icon: '🏊' },
+      { id: 'yoga',      name: 'ヨガ・ストレッチ',   mets: 2.5, icon: '🧘' }
+    ];
+
+    const NUTRIENT_FOOD_TIPS = {
+      protein: '鶏むね肉・サラダチキン・卵・納豆・魚',
+      fiber:   'オートミール・ブロッコリー・きのこ・納豆・ひじき',
+      calcium: '牛乳・ヨーグルト・豆腐・ひじき・小松菜',
+      iron:    '牛赤身肉・ほうれん草・納豆・ひじき・豆乳',
+      vitA:    'ほうれん草・にんじん・卵・レバー',
+      vitB1:   '豚肉（生姜焼き等）・玄米・枝豆・納豆',
+      vitC:    'キウイ・ブロッコリー・ミニトマト・パプリカ',
+      vitD:    '鮭・サバ・きのこ類・卵'
+    };
+
+    /* ==========================================================================
+       SECTION 2: 状態管理・読み取り／書き込み分離・永続化・安全なバックアップ
+       ========================================================================== */
+    function getTodayStr() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function shiftDateStr(dateStr, deltaDays) {
+      const [y, m, d] = dateStr.split('-').map(Number);
+      const dt = new Date(y, m - 1, d);
+      dt.setDate(dt.getDate() + deltaDays);
+      return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+    }
+
+    function formatDateLabel(dateStr) {
+      const today = getTodayStr();
+      if (dateStr === today) return '今日';
+      if (dateStr === shiftDateStr(today, -1)) return '昨日';
+      if (dateStr === shiftDateStr(today, 1)) return '明日';
+      const [, m, d] = dateStr.split('-').map(Number);
+      const dt = new Date(dateStr + 'T00:00:00');
+      const w = ['日', '月', '火', '水', '木', '金', '土'][dt.getDay()];
+      return `${m}/${d}(${w})`;
+    }
+
+    function getDefaultMealTypeByTime() {
+      const h = new Date().getHours();
+      if (h >= 5 && h < 10) return 'breakfast';
+      if (h >= 10 && h < 15) return 'lunch';
+      if (h >= 15 && h < 18) return 'snack';
+      return 'dinner';
+    }
+
+    function createDefaultState() {
+      return {
+        profile: {
+          gender: 'male',
+          age: 30,
+          height: 172,
+          weight: 68.0,
+          targetWeight: 63.0,
+          activity: 'moderate',
+          goal: 'lose'
+        },
+        settings: {
+          apiKey: '',
+          model: DEFAULT_AI_MODEL,
+          ghClientId: '',
+          ghSyncDays: 7,
+          ghUseActiveEnergy: true,
+          ghAccessToken: '',
+          ghTokenExpiry: 0,
+          ghLastSyncAt: '',
+          ghLastError: ''
+        },
+        logs: {},
+        history: [],
+        favorites: ['onigiri_s', 'salad_chk', 'miso_soup', 'protein']
+      };
+    }
+
+    function createEmptyDayLog() {
+      return {
+        meals: { breakfast: [], lunch: [], dinner: [], snack: [] },
+        exercises: [],
+        weight: null,
+        bodyFat: null,
+        steps: null,
+        ghActiveKcal: null,
+        ghTotalKcal: null,
+        ghWeightSynced: false,
+        aiReview: ''
+      };
+    }
+
+    function normalizeDayLog(raw) {
+      const base = createEmptyDayLog();
+      if (!raw || typeof raw !== 'object') return base;
+      const meals = raw.meals && typeof raw.meals === 'object' ? raw.meals : {};
+      return {
+        meals: {
+          breakfast: Array.isArray(meals.breakfast) ? meals.breakfast : [],
+          lunch:     Array.isArray(meals.lunch)     ? meals.lunch     : [],
+          dinner:    Array.isArray(meals.dinner)    ? meals.dinner    : [],
+          snack:     Array.isArray(meals.snack)     ? meals.snack     : []
+        },
+        exercises: Array.isArray(raw.exercises) ? raw.exercises : [],
+        weight: typeof raw.weight === 'number' ? raw.weight : null,
+        bodyFat: typeof raw.bodyFat === 'number' ? raw.bodyFat : null,
+        steps: typeof raw.steps === 'number' ? raw.steps : null,
+        ghActiveKcal: typeof raw.ghActiveKcal === 'number' ? raw.ghActiveKcal : null,
+        ghTotalKcal: typeof raw.ghTotalKcal === 'number' ? raw.ghTotalKcal : null,
+        ghWeightSynced: Boolean(raw.ghWeightSynced),
+        aiReview: typeof raw.aiReview === 'string' ? raw.aiReview : ''
+      };
+    }
+
+    function isDayLogEmpty(log) {
+      if (!log) return true;
+      const mealCount = Object.values(log.meals || {}).reduce((s, arr) => s + (Array.isArray(arr) ? arr.length : 0), 0);
+      return mealCount === 0 &&
+        (!Array.isArray(log.exercises) || log.exercises.length === 0) &&
+        log.weight === null &&
+        log.bodyFat === null &&
+        log.steps === null &&
+        log.ghActiveKcal === null &&
+        log.ghTotalKcal === null &&
+        !log.aiReview;
+    }
+
+    // 既存データ互換の深いマージ（旧モデル自動移行・インポート時の端末キー保護・空ログ除去）
+    function mergeLoadedState(parsed, preserveSecretsFrom = null) {
+      const def = createDefaultState();
+      const mergedSettings = { ...def.settings, ...(parsed?.settings || {}) };
+
+      if (!mergedSettings.model || mergedSettings.model === 'gemini-2.5-flash') {
+        mergedSettings.model = DEFAULT_AI_MODEL;
+      }
+
+      if (preserveSecretsFrom) {
+        if (!mergedSettings.apiKey && preserveSecretsFrom.apiKey) {
+          mergedSettings.apiKey = preserveSecretsFrom.apiKey;
+        }
+        if (!mergedSettings.ghAccessToken && preserveSecretsFrom.ghAccessToken) {
+          mergedSettings.ghAccessToken = preserveSecretsFrom.ghAccessToken;
+          mergedSettings.ghTokenExpiry = preserveSecretsFrom.ghTokenExpiry || 0;
+        }
+      }
+
+      const cleanLogs = {};
+      if (parsed?.logs && typeof parsed.logs === 'object') {
+        Object.keys(parsed.logs).forEach(dateStr => {
+          const normalized = normalizeDayLog(parsed.logs[dateStr]);
+          if (!isDayLogEmpty(normalized)) {
+            cleanLogs[dateStr] = normalized;
+          }
+        });
+      }
+
+      return {
+        profile: { ...def.profile, ...(parsed?.profile || {}) },
+        settings: mergedSettings,
+        logs: cleanLogs,
+        history: Array.isArray(parsed?.history) ? parsed.history : [],
+        favorites: Array.isArray(parsed?.favorites) ? parsed.favorites : def.favorites
+      };
+    }
+
+    // APIキー・OAuthトークンを必ず除外したバックアップペイロードを作成
+    function buildSafeExportPayload() {
+      const cleanLogs = {};
+      Object.keys(appState.logs).forEach(dateStr => {
+        const normalized = normalizeDayLog(appState.logs[dateStr]);
+        if (!isDayLogEmpty(normalized)) {
+          cleanLogs[dateStr] = normalized;
+        }
+      });
+      return {
+        profile: { ...appState.profile },
+        settings: {
+          ...appState.settings,
+          apiKey: '',
+          ghAccessToken: '',
+          ghTokenExpiry: 0
+        },
+        logs: cleanLogs,
+        history: appState.history,
+        favorites: appState.favorites
+      };
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return createDefaultState();
+        return mergeLoadedState(JSON.parse(raw));
+      } catch (_) {
+        return createDefaultState();
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (_) {
+        showToast('保存容量の上限に達しました');
+      }
+    }
+
+    // 読み取り専用（appState.logs を一切書き換えない）
+    function getDayLogReadOnly(dateStr) {
+      return appState.logs[dateStr] ? normalizeDayLog(appState.logs[dateStr]) : createEmptyDayLog();
+    }
+
+    // 書き込み時のみ呼び出す
+    function ensureDayLog(dateStr) {
+      if (!appState.logs[dateStr]) {
+        appState.logs[dateStr] = createEmptyDayLog();
+      } else {
+        appState.logs[dateStr] = normalizeDayLog(appState.logs[dateStr]);
+      }
+      return appState.logs[dateStr];
+    }
+
+    function getLatestWeight() {
+      const dates = Object.keys(appState.logs).sort().reverse();
+      for (const d of dates) {
+        const log = appState.logs[d];
+        if (log && typeof log.weight === 'number' && log.weight > 0) {
+          return log.weight;
+        }
+      }
+      return Number(appState.profile.weight) || 65;
+    }
+
+    function addHistoryItem(item) {
+      const clean = { ...item };
+      delete clean.uid;
+      delete clean.checked;
+      appState.history = [
+        clean,
+        ...appState.history.filter(h => h.name !== clean.name)
+      ].slice(0, 30);
+    }
+
+    function hasAnyLogData() {
+      return Object.keys(appState.logs).some(d => !isDayLogEmpty(appState.logs[d]));
+    }
+
+    function injectSampleData() {
+      const today = getTodayStr();
+      const findFood = id => {
+        const f = FOOD_MASTER.find(x => x.id === id);
+        return f ? { ...f, uid: 'smp_' + Math.random().toString(36).slice(2, 9), multiplier: 1 } : null;
+      };
+      const plans = [
+        { b: ['toast', 'egg_boil', 'latte_ns'],          l: ['gyudon', 'miso_soup'],                 d: ['rice', 'grilled_s', 'spinach', 'tofu'],     s: ['protein'],           ex: [{ id: 'walk', min: 30 }],    w: 68.4, bf: 20.6 },
+        { b: ['oatmeal', 'yogurt', 'banana'],            l: ['onigiri_s', 'salad_chk', 'salad_grn'], d: ['rice', 'shogayaki', 'broccoli', 'miso_soup'], s: ['almonds'],           ex: [{ id: 'weights', min: 40 }], w: 68.1, bf: 20.4 },
+        { b: ['rice', 'natto', 'miso_soup', 'egg_boil'], l: ['soba', 'onigiri_s'],                   d: ['rice', 'saba_shio', 'hijiki', 'tomato'],    s: ['kiwi'],              ex: [{ id: 'run', min: 25 }],     w: 67.9, bf: 20.3 },
+        { b: ['toast', 'avocado', 'coffee_b'],           l: ['oyakodon', 'salad_grn'],               d: ['genmai', 'steak', 'kinoko', 'miso_soup'],   s: ['protein'],           ex: [{ id: 'walk', min: 45 }],    w: 67.7, bf: 20.1 },
+        { b: ['oatmeal', 'milk', 'kiwi'],                l: ['bento_s'],                             d: ['rice', 'yasai_it', 'tofu'],                 s: ['choco_70'],          ex: [{ id: 'bike', min: 30 }],    w: 67.5, bf: 20.0 },
+        { b: ['rice', 'tamagoyaki', 'natto', 'miso_soup'], l: ['pasta', 'salad_grn'],                d: ['genmai', 'grilled_s', 'broccoli', 'kinpira'], s: ['yogurt'],          ex: [{ id: 'hiit', min: 20 }],    w: 67.3, bf: 19.8 },
+        { b: ['oatmeal', 'egg_boil', 'latte_ns'],        l: ['onigiri_s', 'salad_chk', 'tonjiru'],   d: ['rice', 'grilled_s', 'spinach', 'tomato'],   s: ['protein', 'banana'], ex: [{ id: 'weights', min: 35 }], w: 67.0, bf: 19.6 }
+      ];
+
+      plans.forEach((p, idx) => {
+        const dStr = shiftDateStr(today, idx - 6);
+        const log = ensureDayLog(dStr);
+        log.meals.breakfast = p.b.map(findFood).filter(Boolean);
+        log.meals.lunch     = p.l.map(findFood).filter(Boolean);
+        log.meals.dinner    = p.d.map(findFood).filter(Boolean);
+        log.meals.snack     = p.s.map(findFood).filter(Boolean);
+        log.exercises = p.ex.map(e => {
+          const m = EXERCISE_MASTER.find(x => x.id === e.id);
+          const kcal = Math.round(m.mets * p.w * (e.min / 60) * 1.05);
+          return { uid: 'ex_' + Math.random().toString(36).slice(2, 9), id: m.id, name: m.name, icon: m.icon, minutes: e.min, kcal };
+        });
+        log.weight = p.w;
+        log.bodyFat = p.bf;
+      });
+      appState.profile.weight = 67.0;
+      saveState();
+      showToast('7日分のサンプルデータを投入しました');
+      renderApp();
+    }
+
+    let appState = loadState();
+    let uiState = {
+      activeTab: 'home',
+      selectedDate: getTodayStr(),
+      graphRange: 7,
+      graphMetric: 'weight',
+      expandedMeals: { breakfast: true, lunch: true, dinner: true, snack: true },
+      aiCoachLoading: false,
+      ghSyncLoading: false
+    };
+
+    /* ==========================================================================
+       SECTION 3: Gemini API通信（圧縮・自動フォールバック）＆ Google Health API v4
+       ========================================================================== */
+    function resizeImageToBase64(file, maxSide = 800, quality = 0.75) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('画像の読み込みに失敗しました'));
+        reader.onload = ev => {
+          const img = new Image();
+          img.onerror = () => reject(new Error('画像形式を認識できませんでした'));
+          img.onload = () => {
+            let { width, height } = img;
+            if (width > maxSide || height > maxSide) {
+              if (width >= height) {
+                height = Math.round((height * maxSide) / width);
+                width = maxSide;
+              } else {
+                width = Math.round((width * maxSide) / height);
+                height = maxSide;
+              }
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, width, height);
+            const dataUrl = canvas.toDataURL('image/jpeg', quality);
+            resolve({ dataUrl, base64: dataUrl.split(',')[1], mimeType: 'image/jpeg' });
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function fetchWithBackoff(url, options, maxRetries = 2) {
+      let delay = 900;
+      for (let attempt = 0; attempt <= maxRetries; attempt++) {
+        try {
+          const res = await fetch(url, options);
+          if (res.ok) return res;
+          if ((res.status === 429 || res.status >= 500) && attempt < maxRetries) {
+            await new Promise(r => setTimeout(r, delay));
+            delay *= 2;
+            continue;
+          }
+          const errText = await res.text().catch(() => '');
+          throw new Error(`APIエラー (${res.status}): ${errText.slice(0, 140)}`);
+        } catch (err) {
+          if (attempt < maxRetries && !String(err.message).startsWith('APIエラー')) {
+            await new Promise(r => setTimeout(r, delay));
+            delay *= 2;
+            continue;
+          }
+          throw err;
+        }
+      }
+    }
+
+    function safeParseAiJson(rawText) {
+      const cleaned = String(rawText || '')
+        .replace(/^```json\s*/i, '')
+        .replace(/^```\s*/i, '')
+        .replace(/\s*```$/i, '')
+        .trim();
+
+      let parsed;
+      try {
+        parsed = JSON.parse(cleaned);
+      } catch (_) {
+        const objStart = cleaned.indexOf('{');
+        const objEnd = cleaned.lastIndexOf('}');
+        const arrStart = cleaned.indexOf('[');
+        const arrEnd = cleaned.lastIndexOf(']');
+        if (objStart !== -1 && objEnd > objStart) {
+          parsed = JSON.parse(cleaned.slice(objStart, objEnd + 1));
+        } else if (arrStart !== -1 && arrEnd > arrStart) {
+          parsed = JSON.parse(cleaned.slice(arrStart, arrEnd + 1));
+        } else {
+          throw new Error('AIの応答JSONを解析できませんでした');
+        }
+      }
+
+      const items = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.items) ? parsed.items : []);
+      return {
+        comment: String(parsed.comment || ''),
+        items: items.map(it => ({
+          name: String(it.name || '不明な料理'),
+          unit: String(it.unit || '1人前'),
+          kcal: Math.max(0, Number(it.kcal) || 0),
+          protein: Math.max(0, Number(it.protein) || 0),
+          fat: Math.max(0, Number(it.fat) || 0),
+          carb: Math.max(0, Number(it.carb) || 0),
+          fiber: Math.max(0, Number(it.fiber) || 0),
+          salt: Math.max(0, Number(it.salt) || 0),
+          calcium: Math.max(0, Number(it.calcium) || 0),
+          iron: Math.max(0, Number(it.iron) || 0),
+          vitA: Math.max(0, Number(it.vitA) || 0),
+          vitB1: Math.max(0, Number(it.vitB1) || 0),
+          vitC: Math.max(0, Number(it.vitC) || 0),
+          vitD: Math.max(0, Number(it.vitD) || 0)
+        }))
+      };
+    }
+
+    // 503・429・404発生時に自動で別モデルへフォールバックするGemini呼び出し
+    async function callGeminiWithFallback(payload, maxRetries = 2) {
+      const apiKey = (appState.settings.apiKey || '').trim();
+      const primaryModel = (appState.settings.model || DEFAULT_AI_MODEL).trim();
+      const candidates = [primaryModel, ...AI_MODEL_PRESETS.filter(m => m !== primaryModel)];
+
+      let lastErr = null;
+      for (let i = 0; i < candidates.length; i++) {
+        const model = candidates[i];
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+        try {
+          const res = await fetchWithBackoff(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          }, i === 0 ? maxRetries : 1);
+          const data = await res.json();
+          return { data, usedModel: model, fellBack: i > 0 };
+        } catch (err) {
+          lastErr = err;
+          const msg = String(err?.message || '');
+          // 400 / 401 / 403 は別モデルでも解決しないため即中断
+          if (msg.includes('(400)') || msg.includes('(401)') || msg.includes('(403)')) {
+            throw err;
+          }
+        }
+      }
+      throw lastErr || new Error('Gemini APIへの接続に失敗しました');
+    }
+
+    function runDemoMealAnalysis(text, hasImage) {
+      const q = (text || '').trim();
+      const found = [];
+      const tokens = q.split(/[\s、,・＋+と\n]+/).filter(Boolean);
+
+      tokens.forEach(tok => {
+        const t = tok.replace(/(を|食べた|飲んだ|半分|少し|大盛り|並|コンビニの)/g, '');
+        if (!t) return;
+        const match = FOOD_MASTER.find(f => f.name.includes(t) || t.includes(f.name.split('（')[0]));
+        if (match && !found.some(x => x.id === match.id)) {
+          const mult = tok.includes('半分') ? 0.5 : (tok.includes('大盛') ? 1.5 : 1);
+          found.push({ ...match, multiplier: mult });
+        }
+      });
+
+      if (found.length === 0) {
+        const defaultIds = hasImage
+          ? ['rice', 'grilled_s', 'miso_soup', 'spinach']
+          : ['onigiri_s', 'salad_chk', 'latte_ns'];
+        defaultIds.forEach(id => {
+          const f = FOOD_MASTER.find(x => x.id === id);
+          if (f) found.push({ ...f, multiplier: 1 });
+        });
+      }
+
+      return {
+        isDemo: true,
+        comment: hasImage
+          ? '【デモ解析】設定タブでGemini APIキーを登録すると実際の画像認識が有効になります。'
+          : '【デモ解析】入力テキストから品目を自動抽出しました（APIキー登録で自由料理も高精度に推定できます）。',
+        items: found
+      };
+    }
+
+    async function analyzeMealWithAI(text, imageObj) {
+      const apiKey = (appState.settings.apiKey || '').trim();
+      if (!apiKey) {
+        await new Promise(r => setTimeout(r, 550));
+        return runDemoMealAnalysis(text, !!imageObj);
+      }
+
+      const prompt = `あなたは日本の管理栄養士AIです。ユーザーの食事写真または説明文から、料理を品目単位に分解し、日本の食品標準成分表ベースで12栄養素を推定してください。
+必ず以下のJSON形式のみを返してください：
+{
+  "comment": "食事全体への短い栄養士コメント（40文字以内）",
+  "items": [
+    {
+      "name": "品目名",
+      "unit": "推定量（例: 1杯, 1皿, 1人前）",
+      "kcal": 数値,
+      "protein": 数値(g),
+      "fat": 数値(g),
+      "carb": 数値(g),
+      "fiber": 数値(g),
+      "salt": 数値(g),
+      "calcium": 数値(mg),
+      "iron": 数値(mg),
+      "vitA": 数値(μgRAE),
+      "vitB1": 数値(mg),
+      "vitC": 数値(mg),
+      "vitD": 数値(μg)
+    }
+  ]
+}
+ユーザー入力: ${text || '（写真のみ。写っている料理や具材を適切に分解して推定してください）'}`;
+
+      const parts = [{ text: prompt }];
+      if (imageObj?.base64) {
+        parts.push({
+          inlineData: {
+            mimeType: imageObj.mimeType || 'image/jpeg',
+            data: imageObj.base64
+          }
+        });
+      }
+
+      const { data, usedModel, fellBack } = await callGeminiWithFallback({
+        contents: [{ role: 'user', parts }],
+        generationConfig: { responseMimeType: 'application/json' }
+      }, 2);
+
+      const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+      if (!rawText) throw new Error('AIから有効な応答が得られませんでした');
+
+      const parsed = safeParseAiJson(rawText);
+      if (parsed.items.length === 0) {
+        throw new Error('料理を識別できませんでした。別の表現や写真でお試しください。');
+      }
+
+      const fallbackNote = fellBack ? `（混雑のため ${usedModel} で解析）` : '';
+      return {
+        isDemo: false,
+        usedModel,
+        comment: `${parsed.comment}${fallbackNote}`.trim(),
+        items: parsed.items.map(it => ({ ...it, multiplier: 1 }))
+      };
+    }
+
+    async function generateAiDailyReview(dateStr) {
+      const apiKey = (appState.settings.apiKey || '').trim();
+      if (!apiKey) {
+        showToast('設定タブでGemini APIキーを登録するとAI総評が使えます');
+        return;
+      }
+
+      const summary = computeDaySummary(dateStr);
+      const targets = summary.targets;
+      const log = ensureDayLog(dateStr);
+      const mealNames = Object.values(log.meals).flat().map(m => m.name).join('、') || '記録なし';
+
+      const prompt = `あなたは親しみやすく的確な日本の管理栄養士コーチです。以下の本日の食事・栄養データを見て、180文字以内で「良かった点」「不足・過剰への具体的改善案（おすすめ食材含む）」を日本語でアドバイスしてください。マークダウン記号は使わず自然な文章で。
+食べたもの: ${mealNames}
+健康度スコア: ${summary.score}点
+摂取カロリー: ${Math.round(summary.totals.kcal)} / 目標 ${Math.round(targets.kcal)} kcal (${summary.targetMode === 'gh' ? 'Google Health実測消費連動' : `運動消費: ${summary.exerciseKcal} kcal`})
+P: ${summary.totals.protein.toFixed(1)}/${targets.protein}g, F: ${summary.totals.fat.toFixed(1)}/${targets.fat}g, C: ${summary.totals.carb.toFixed(1)}/${targets.carb}g
+食物繊維: ${summary.totals.fiber.toFixed(1)}/${targets.fiber}g, 塩分: ${summary.totals.salt.toFixed(1)}/${targets.salt}g
+Ca: ${Math.round(summary.totals.calcium)}/${targets.calcium}mg, 鉄: ${summary.totals.iron.toFixed(1)}/${targets.iron}mg, VitC: ${Math.round(summary.totals.vitC)}/${targets.vitC}mg`;
+
+      const { data } = await callGeminiWithFallback({
+        contents: [{ role: 'user', parts: [{ text: prompt }] }]
+      }, 2);
+
+      const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+      if (!text) throw new Error('AI総評の取得に失敗しました');
+      log.aiReview = text.trim();
+      saveState();
+    }
+
+    async function testGeminiConnection() {
+      const apiKey = (appState.settings.apiKey || '').trim();
+      if (!apiKey) {
+        showToast('APIキーを入力してください');
+        return;
+      }
+      const { usedModel, fellBack } = await callGeminiWithFallback({
+        contents: [{ role: 'user', parts: [{ text: 'OKとだけ返してください' }] }]
+      }, 1);
+      if (fellBack) {
+        showToast(`指定モデルが混雑/非対応のため ${usedModel} で接続成功しました`);
+      } else {
+        showToast(`接続テスト成功（${usedModel}）！AI解析が利用可能です`);
+      }
+    }
+
+    /* ---------------- Google Health API v4 (OAuth 2.0 Token Client) ---------------- */
+    const GH_API_BASE = 'https://health.googleapis.com/v4';
+    const GH_SCOPES = [
+      'https://www.googleapis.com/auth/googlehealth.activity_and_fitness.readonly',
+      'https://www.googleapis.com/auth/googlehealth.health_metrics_and_measurements.readonly'
+    ].join(' ');
+
+    function getGhTokenStatus() {
+      const s = appState.settings;
+      if (!s.ghClientId) return { code: 'unconfigured', label: '未設定', cls: 'tag-low' };
+      if (s.ghAccessToken && s.ghTokenExpiry > Date.now() + 30000) {
+        const remMin = Math.max(1, Math.round((s.ghTokenExpiry - Date.now()) / 60000));
+        return { code: 'connected', label: `接続済み (残約${remMin}分)`, cls: 'tag-good' };
+      }
+      if (s.ghAccessToken) return { code: 'expired', label: 'トークン期限切れ', cls: 'tag-warn' };
+      return { code: 'ready', label: '未接続', cls: 'tag-low' };
+    }
+
+    function requestGhAccessToken() {
+      return new Promise((resolve, reject) => {
+        const clientId = (appState.settings.ghClientId || '').trim();
+        if (!clientId) {
+          reject(new Error('設定タブで「Google OAuth クライアントID」を入力・保存してください。'));
+          return;
+        }
+        if (!window.google?.accounts?.oauth2) {
+          reject(new Error('Google認証ライブラリ(GIS)の読み込みが完了していません。ページを再読み込みしてください。'));
+          return;
+        }
+        try {
+          const tokenClient = window.google.accounts.oauth2.initTokenClient({
+            client_id: clientId,
+            scope: GH_SCOPES,
+            callback: resp => {
+              if (resp.error) {
+                reject(new Error(`Google認証エラー: ${resp.error} (${resp.error_description || '承認済みのJavaScript生成元とテストユーザー設定を確認してください'})`));
+                return;
+              }
+              const expiresIn = Number(resp.expires_in) || 3600;
+              appState.settings.ghAccessToken = resp.access_token;
+              appState.settings.ghTokenExpiry = Date.now() + expiresIn * 1000;
+              appState.settings.ghLastError = '';
+              saveState();
+              resolve(resp.access_token);
+            },
+            error_callback: err => {
+              reject(new Error(`認証ポップアップが中断されました (${err?.type || 'unknown'})。ポップアップ許可設定をご確認ください。`));
+            }
+          });
+          tokenClient.requestAccessToken({ prompt: appState.settings.ghAccessToken ? '' : 'consent' });
+        } catch (err) {
+          reject(new Error('OAuthクライアントの初期化に失敗しました: ' + err.message));
+        }
+      });
+    }
+
+    function parseDateParts(dateStr) {
+      const [year, month, day] = dateStr.split('-').map(Number);
+      return { year, month, day };
+    }
+
+    function datePartsToStr(d) {
+      if (!d || !d.year || !d.month || !d.day) return null;
+      return `${d.year}-${String(d.month).padStart(2, '0')}-${String(d.day).padStart(2, '0')}`;
+    }
+
+    async function fetchGhDailyRollUp(accessToken, dataType, startDateStr, endDateExclusiveStr) {
+      const url = `${GH_API_BASE}/users/me/dataTypes/${encodeURIComponent(dataType)}/dataPoints:dailyRollUp`;
+      const body = {
+        range: {
+          start: { date: parseDateParts(startDateStr), time: { hours: 0, minutes: 0, seconds: 0 } },
+          end:   { date: parseDateParts(endDateExclusiveStr), time: { hours: 0, minutes: 0, seconds: 0 } }
+        },
+        windowSizeDays: 1
+      };
+
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${accessToken}`,
+          'Content-Type': 'application/json',
+          'Accept': 'application/json'
+        },
+        body: JSON.stringify(body)
+      });
+
+      if (!res.ok) {
+        const txt = await res.text().catch(() => '');
+        let hint = '';
+        if (res.status === 401) hint = '（トークン期限切れ・再接続してください）';
+        else if (res.status === 403) hint = '（Google Health API有効化・テストユーザー登録・スコープ許可を確認してください）';
+        throw new Error(`${dataType}: HTTP ${res.status} ${hint} ${txt.slice(0, 120)}`);
+      }
+      return res.json();
+    }
+
+    async function syncGoogleHealthData(autoAuth = true) {
+      let token = appState.settings.ghAccessToken;
+      const isExpired = !token || appState.settings.ghTokenExpiry <= Date.now() + 30000;
+
+      if (isExpired) {
+        if (!autoAuth) {
+          throw new Error('アクセストークンの有効期限が切れています。「Google Healthに接続」から再認証してください。');
+        }
+        token = await requestGhAccessToken();
+      }
+
+      const days = Number(appState.settings.ghSyncDays) === 14 ? 14 : 7;
+      const todayStr = getTodayStr();
+      const startStr = shiftDateStr(todayStr, -(days - 1));
+      const endExclusiveStr = shiftDateStr(todayStr, 1);
+
+      const dataTypes = ['weight', 'body-fat', 'steps', 'total-calories', 'active-energy-burned'];
+      const results = await Promise.allSettled(
+        dataTypes.map(dt => fetchGhDailyRollUp(token, dt, startStr, endExclusiveStr))
+      );
+
+      const updatedDays = new Set();
+      const errors = [];
+      let latestWeight = null;
+      let latestWeightDate = '';
+
+      results.forEach((res, idx) => {
+        const dt = dataTypes[idx];
+        if (res.status === 'rejected') {
+          errors.push(res.reason?.message || `${dt} の取得に失敗`);
+          return;
+        }
+        const points = res.value?.rollupDataPoints || [];
+        points.forEach(pt => {
+          const dStr = datePartsToStr(pt?.civilStartTime?.date);
+          if (!dStr) return;
+          const log = ensureDayLog(dStr);
+
+          if (dt === 'weight' && pt.weight?.weightGramsAvg != null) {
+            const kg = Math.round((Number(pt.weight.weightGramsAvg) / 1000) * 10) / 10;
+            if (kg > 0) {
+              log.weight = kg;
+              log.ghWeightSynced = true;
+              updatedDays.add(dStr);
+              if (dStr >= latestWeightDate) {
+                latestWeightDate = dStr;
+                latestWeight = kg;
+              }
+            }
+          } else if (dt === 'body-fat' && pt.bodyFat?.bodyFatPercentageAvg != null) {
+            const bf = Math.round(Number(pt.bodyFat.bodyFatPercentageAvg) * 10) / 10;
+            if (bf > 0) {
+              log.bodyFat = bf;
+              updatedDays.add(dStr);
+            }
+          } else if (dt === 'steps' && pt.steps?.countSum != null) {
+            log.steps = Math.max(0, Math.round(Number(pt.steps.countSum)));
+            updatedDays.add(dStr);
+          } else if (dt === 'total-calories' && pt.totalCalories?.kcalSum != null) {
+            log.ghTotalKcal = Math.max(0, Math.round(Number(pt.totalCalories.kcalSum)));
+            updatedDays.add(dStr);
+          } else if (dt === 'active-energy-burned' && pt.activeEnergyBurned?.kcalSum != null) {
+            log.ghActiveKcal = Math.max(0, Math.round(Number(pt.activeEnergyBurned.kcalSum)));
+            updatedDays.add(dStr);
+          }
+        });
+      });
+
+      if (latestWeight !== null) {
+        appState.profile.weight = latestWeight;
+      }
+
+      const now = new Date();
+      appState.settings.ghLastSyncAt = `${now.getMonth() + 1}/${now.getDate()} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+      appState.settings.ghLastError = errors.length > 0 ? errors.join('\n') : '';
+      saveState();
+
+      if (errors.length === dataTypes.length) {
+        throw new Error('すべてのデータ取得に失敗しました。設定画面のエラー詳細を確認してください。');
+      }
+      return { daysCount: updatedDays.size, errorCount: errors.length };
+    }
+
+    function runDemoGoogleHealthSync() {
+      const days = Number(appState.settings.ghSyncDays) === 14 ? 14 : 7;
+      const todayStr = getTodayStr();
+      const baseW = Number(appState.profile.weight) || 67.5;
+
+      for (let i = days - 1; i >= 0; i--) {
+        const dStr = shiftDateStr(todayStr, -i);
+        const log = ensureDayLog(dStr);
+        const steps = 5400 + Math.round(Math.sin(i * 1.3) * 2600 + 2800);
+        const activeKcal = Math.round(steps * 0.042 + 120);
+        const totalKcal = 1580 + activeKcal;
+        const w = Math.round((baseW - (days - 1 - i) * 0.08 + (i % 2 === 0 ? 0.1 : -0.05)) * 10) / 10;
+        log.steps = steps;
+        log.ghActiveKcal = activeKcal;
+        log.ghTotalKcal = totalKcal;
+        log.weight = w;
+        log.bodyFat = Math.round((19.8 - (days - 1 - i) * 0.04) * 10) / 10;
+        log.ghWeightSynced = true;
+      }
+
+      appState.profile.weight = ensureDayLog(todayStr).weight;
+      const now = new Date();
+      appState.settings.ghLastSyncAt = `デモ ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+      appState.settings.ghLastError = '';
+      saveState();
+      showToast(`Google Health デモデータ（${days}日分）を同期しました`);
+      renderApp();
+    }
+
+    /* ==========================================================================
+       SECTION 4: 栄養目標計算（二重計上防止）・健康度スコア・ルールベース助言
+       ========================================================================== */
+    function computeTargets(profile, dayLog = null) {
+      const w = Number(profile.weight) || 65;
+      const h = Number(profile.height) || 170;
+      const age = Number(profile.age) || 30;
+      const isMale = profile.gender !== 'female';
+
+      // ミフリン・セントジョール式 (BMR)
+      const bmr = isMale
+        ? (10 * w + 6.25 * h - 5 * age + 5)
+        : (10 * w + 6.25 * h - 5 * age - 161);
+
+      const goalDelta = profile.goal === 'lose' ? -350 : (profile.goal === 'gain' ? 300 : 0);
+      let tdee;
+      let targetMode = 'formula'; // formula | gh
+
+      // カロリー二重計上防止: GH実測消費連動がONかつ当日データあり時は実測TDEEを採用
+      if (appState.settings.ghUseActiveEnergy && dayLog) {
+        if (typeof dayLog.ghTotalKcal === 'number' && dayLog.ghTotalKcal > 0) {
+          tdee = dayLog.ghTotalKcal;
+          targetMode = 'gh';
+        } else if (typeof dayLog.ghActiveKcal === 'number' && dayLog.ghActiveKcal > 0) {
+          tdee = bmr * 1.1 + dayLog.ghActiveKcal;
+          targetMode = 'gh';
+        }
+      }
+
+      if (targetMode === 'formula') {
+        const actMult = profile.activity === 'low' ? 1.2 : (profile.activity === 'high' ? 1.725 : 1.55);
+        tdee = bmr * actMult;
+      }
+
+      const kcal = Math.max(1200, Math.round((tdee + goalDelta) / 10) * 10);
+
+      // PFC目標（P:20%, F:25%, C:55%）
+      const protein = Math.round((kcal * 0.20) / 4);
+      const fat = Math.round((kcal * 0.25) / 9);
+      const carb = Math.round((kcal * 0.55) / 4);
+
+      return {
+        kcal,
+        targetMode,
+        protein,
+        fat,
+        carb,
+        fiber:   isMale ? 21 : 18,
+        salt:    isMale ? 7.5 : 6.5,
+        calcium: isMale ? 750 : 650,
+        iron:    isMale ? 7.5 : 10.5,
+        vitA:    isMale ? 850 : 700,
+        vitB1:   isMale ? 1.4 : 1.1,
+        vitC:    100,
+        vitD:    8.5
+      };
+    }
+
+    function getNutrientStatus(meta, val, target) {
+      const ratio = target > 0 ? val / target : 0;
+      if (meta.type === 'max') {
+        if (ratio <= 0.85) return { code: 'good', label: '適正',     color: 'var(--status-good)', tagClass: 'tag-good' };
+        if (ratio <= 1.00) return { code: 'warn', label: 'やや注意', color: 'var(--status-warn)', tagClass: 'tag-warn' };
+        return { code: 'high', label: '過剰', color: 'var(--status-high)', tagClass: 'tag-high' };
+      }
+      if (ratio < meta.minRatio) {
+        return { code: 'low', label: '不足', color: 'var(--status-low)', tagClass: 'tag-low' };
+      }
+      if (ratio <= meta.maxRatio) {
+        return { code: 'good', label: '適正', color: 'var(--status-good)', tagClass: 'tag-good' };
+      }
+      if (meta.type === 'limit' || meta.type === 'range') {
+        return { code: 'high', label: '過剰', color: 'var(--status-high)', tagClass: 'tag-high' };
+      }
+      return { code: 'good', label: '十分', color: 'var(--status-good)', tagClass: 'tag-good' };
+    }
+
+    function computeDaySummary(dateStr) {
+      const log = getDayLogReadOnly(dateStr);
+      const targets = computeTargets(appState.profile, log);
+      const totals = {};
+      NUTRIENT_META.forEach(n => { totals[n.key] = 0; });
+
+      let mealCount = 0;
+      Object.values(log.meals).forEach(arr => {
+        arr.forEach(item => {
+          mealCount++;
+          const m = Number(item.multiplier) || 1;
+          NUTRIENT_META.forEach(n => {
+            totals[n.key] += (Number(item[n.key]) || 0) * m;
+          });
+        });
+      });
+
+      const manualExerciseKcal = log.exercises.reduce((s, ex) => s + (Number(ex.kcal) || 0), 0);
+      const isGhTarget = targets.targetMode === 'gh';
+      // GH実測連動時は目標値に1日の活動消費が含まれているため、摂取カロリーから二重で差し引かない
+      const exerciseKcal = isGhTarget ? (log.ghActiveKcal || 0) : manualExerciseKcal;
+      const netKcal = isGhTarget ? totals.kcal : (totals.kcal - manualExerciseKcal);
+
+      let score = 0;
+      if (mealCount > 0) {
+        // 1. カロリー収支 (30点)
+        const calRatio = netKcal / targets.kcal;
+        let calPts = 30;
+        if (calRatio < 0.85) calPts = Math.max(0, 30 - (0.85 - calRatio) * 55);
+        else if (calRatio > 1.10) calPts = Math.max(0, 30 - (calRatio - 1.10) * 65);
+
+        // 2. PFCバランス (25点)
+        const pPts = Math.min(10, (totals.protein / targets.protein) * 10);
+        const fRatio = totals.fat / targets.fat;
+        const fPts = fRatio <= 1.1 ? Math.min(7.5, fRatio * 9) : Math.max(0, 7.5 - (fRatio - 1.1) * 15);
+        const cRatio = totals.carb / targets.carb;
+        const cPts = (cRatio >= 0.75 && cRatio <= 1.15) ? 7.5 : Math.max(0, 7.5 - Math.abs(cRatio - 0.95) * 12);
+
+        // 3. 食物繊維 (10点)
+        const fiberPts = Math.min(10, (totals.fiber / targets.fiber) * 10);
+
+        // 4. 塩分管理 (15点)
+        const saltRatio = totals.salt / targets.salt;
+        const saltPts = saltRatio <= 1.0 ? 15 : Math.max(0, 15 - (saltRatio - 1.0) * 28);
+
+        // 5. ビタミン・ミネラル6種 (20点)
+        const micros = ['calcium', 'iron', 'vitA', 'vitB1', 'vitC', 'vitD'];
+        const microAvg = micros.reduce((s, k) => s + Math.min(1, totals[k] / targets[k]), 0) / micros.length;
+        const microPts = microAvg * 20;
+
+        score = Math.round(Math.min(100, Math.max(0, calPts + pPts + fPts + cPts + fiberPts + saltPts + microPts)));
+      }
+
+      return {
+        totals,
+        targets,
+        targetMode: targets.targetMode,
+        exerciseKcal,
+        manualExerciseKcal,
+        netKcal,
+        score,
+        mealCount
+      };
+    }
+
+    function buildRuleBasedAdvice(summary) {
+      if (summary.mealCount === 0) {
+        return {
+          headline: '今日の食事を記録してスタートしましょう！',
+          text: '下の「＋」ボタンから食事の写真や一言メモを送るだけで、12種類の栄養素を自動解析します。',
+          tags: [{ text: '記録待ち', cls: 'tag-low' }]
+        };
+      }
+
+      const { totals, targets, score } = summary;
+      const lows = [];
+      const highs = [];
+      const goods = [];
+
+      NUTRIENT_META.forEach(m => {
+        const st = getNutrientStatus(m, totals[m.key], targets[m.key]);
+        if (st.code === 'low' && m.key !== 'kcal' && m.key !== 'fat' && m.key !== 'carb') lows.push(m);
+        if (st.code === 'high') highs.push(m);
+        if (st.code === 'good' && (m.key === 'protein' || m.key === 'fiber' || m.key === 'salt')) goods.push(m);
+      });
+
+      let headline = 'バランス良く食べられています！';
+      if (score >= 85) headline = '素晴らしい栄養バランスです！';
+      else if (score >= 65) headline = '良いペースです。あと一歩で理想に近づきます';
+      else if (score >= 45) headline = '栄養に少し偏りが見られます';
+      else headline = '不足している栄養素を意識して補いましょう';
+
+      const lines = [];
+      if (goods.length > 0) {
+        lines.push(`【Good】${goods.map(g => g.label).join('・')}が適正範囲です。`);
+      }
+      if (highs.length > 0) {
+        lines.push(`【注意】${highs.map(h => h.label).join('・')}が目標を上回っています。汁物の飲み干しや揚げ物を控えると整います。`);
+      }
+      if (lows.length > 0) {
+        const tip = NUTRIENT_FOOD_TIPS[lows[0].key] || '野菜・魚・大豆製品';
+        lines.push(`【おすすめ】${lows.slice(0, 2).map(l => l.label).join('・')}が不足気味。${tip}をプラスするのがおすすめです。`);
+      }
+
+      const tags = [];
+      goods.slice(0, 2).forEach(g => tags.push({ text: `${g.label} 適正`, cls: 'tag-good' }));
+      highs.slice(0, 2).forEach(h => tags.push({ text: `${h.label} 過剰`, cls: 'tag-high' }));
+      lows.slice(0, 2).forEach(l => tags.push({ text: `${l.label} 不足`, cls: 'tag-low' }));
+
+      return { headline, text: lines.join('\n'), tags };
+    }
+
+    /* ==========================================================================
+       SECTION 5: UIレンダリング・SVGグラフ描画・イベント制御
+       ========================================================================== */
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 2800);
+    }
+
+    function copyTextToClipboard(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('クリップボードにコピーしました');
+      } catch (_) {
+        showToast('コピーに失敗しました');
+      }
+      document.body.removeChild(ta);
+    }
+
+    function renderHeader() {
+      document.getElementById('headerDateLabel').textContent = formatDateLabel(uiState.selectedDate);
+      document.getElementById('headerDatePicker').value = uiState.selectedDate;
+      document.getElementById('btnGoToday').style.visibility = uiState.selectedDate === getTodayStr() ? 'hidden' : 'visible';
+
+      document.querySelectorAll('#bottomNav .nav-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.tab === uiState.activeTab);
+      });
+    }
+
+    function renderApp() {
+      renderHeader();
+      const container = document.getElementById('mainContent');
+      if (uiState.activeTab === 'home') container.innerHTML = renderHomeView();
+      else if (uiState.activeTab === 'nutrients') container.innerHTML = renderNutrientsView();
+      else if (uiState.activeTab === 'graphs') container.innerHTML = renderGraphsView();
+      else if (uiState.activeTab === 'settings') container.innerHTML = renderSettingsView();
+    }
+
+    /* ---------------- HOME VIEW ---------------- */
+    function renderHomeView() {
+      const dateStr = uiState.selectedDate;
+      const log = getDayLogReadOnly(dateStr);
+      const summary = computeDaySummary(dateStr);
+      const { totals, targets, targetMode, exerciseKcal, netKcal, score } = summary;
+      const remainKcal = Math.round(targets.kcal - netKcal);
+
+      const r = 52;
+      const circ = 2 * Math.PI * r;
+      const dashOffset = circ * (1 - score / 100);
+      const scoreColor = score >= 80 ? 'var(--status-good)' : (score >= 55 ? 'var(--status-warn)' : 'var(--status-low)');
+
+      const ruleAdvice = buildRuleBasedAdvice(summary);
+      const showSampleBanner = !hasAnyLogData();
+
+      const pfcList = [
+        { key: 'protein', label: 'たんぱく質', color: '#00e5a0' },
+        { key: 'fat',     label: '脂質',       color: '#f59e0b' },
+        { key: 'carb',    label: '炭水化物',   color: '#38bdf8' }
+      ];
+
+      const pfcHtml = pfcList.map(p => {
+        const val = totals[p.key];
+        const tgt = targets[p.key];
+        const pct = Math.min(100, Math.round((val / tgt) * 100));
+        return `
+          <div class="pfc-item">
+            <div class="pfc-head">
+              <span class="name">${p.label}</span>
+              <span class="num tabular">${val.toFixed(0)}<span style="color:var(--text-muted);font-weight:400">/${tgt}g</span></span>
+            </div>
+            <div class="bar-track">
+              <div class="bar-fill" style="width:${pct}%;background:${p.color}"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const mealsHtml = MEAL_TYPES.map(mt => {
+        const items = log.meals[mt.id] || [];
+        const subKcal = Math.round(items.reduce((s, it) => s + (Number(it.kcal) || 0) * (Number(it.multiplier) || 1), 0));
+        const expanded = uiState.expandedMeals[mt.id];
+
+        const rows = items.map(it => {
+          const mult = Number(it.multiplier) || 1;
+          const k = Math.round((Number(it.kcal) || 0) * mult);
+          const p = ((Number(it.protein) || 0) * mult).toFixed(1);
+          const f = ((Number(it.fat) || 0) * mult).toFixed(1);
+          const c = ((Number(it.carb) || 0) * mult).toFixed(1);
+          return `
+            <div class="meal-item-row">
+              <div class="meal-item-info">
+                <div class="meal-item-name">${escapeHtml(it.name)} ${mult !== 1 ? `<span style="color:var(--accent);font-size:11px">×${mult}</span>` : ''}</div>
+                <div class="meal-item-sub tabular">P ${p}g ・ F ${f}g ・ C ${c}g</div>
+              </div>
+              <div class="meal-item-kcal tabular">${k} kcal</div>
+              <button class="icon-btn edit" data-action="open-edit-meal" data-mealtype="${mt.id}" data-uid="${it.uid}" title="品目名・分量を編集">✎</button>
+              <button class="icon-btn del" data-action="delete-meal" data-mealtype="${mt.id}" data-uid="${it.uid}" title="削除">✕</button>
+            </div>
+          `;
+        }).join('');
+
+        return `
+          <div class="meal-group">
+            <div class="meal-group-head" data-action="toggle-meal-group" data-mealtype="${mt.id}">
+              <div class="meal-group-left">
+                <span>${mt.icon}</span>
+                <span>${mt.label}</span>
+                <span style="font-size:11px;color:var(--text-muted);font-weight:500">(${items.length})</span>
+              </div>
+              <div class="meal-group-right">
+                <span class="tabular" style="font-weight:700;color:${subKcal > 0 ? 'var(--text-primary)' : 'var(--text-muted)'}">${subKcal} kcal</span>
+                <button class="meal-add-mini" data-action="open-meal-modal" data-mealtype="${mt.id}" title="${mt.label}を追加">＋</button>
+              </div>
+            </div>
+            ${expanded && items.length > 0 ? `<div class="meal-items">${rows}</div>` : ''}
+          </div>
+        `;
+      }).join('');
+
+      const exRows = log.exercises.map(ex => `
+        <div class="meal-item-row">
+          <div class="meal-item-info">
+            <div class="meal-item-name">${ex.icon || '🏃'} ${escapeHtml(ex.name)}</div>
+            <div class="meal-item-sub tabular">${ex.minutes}分</div>
+          </div>
+          <div class="meal-item-kcal tabular" style="color:var(--accent)">-${ex.kcal} kcal</div>
+          <button class="icon-btn del" data-action="delete-exercise" data-uid="${ex.uid}" title="削除">✕</button>
+        </div>
+      `).join('');
+
+      const dispWeight = log.weight !== null ? `${log.weight.toFixed(1)} kg` : `${getLatestWeight().toFixed(1)} kg`;
+      const ghStatus = getGhTokenStatus();
+      const hasGhToday = log.steps !== null || log.ghActiveKcal !== null || log.ghTotalKcal !== null;
+
+      return `
+        ${showSampleBanner ? `
+          <div class="sample-banner">
+            <p><strong>はじめての方へ</strong><br>7日分のサンプルデータを入れてグラフやスコアを体験できます。</p>
+            <button class="btn btn-primary btn-sm" data-action="inject-sample">試す</button>
+          </div>
+        ` : ''}
+
+        <!-- Score & Calorie Hero -->
+        <section class="card">
+          <div class="hero-grid">
+            <div class="ring-wrap">
+              <svg width="124" height="124" viewBox="0 0 124 124">
+                <circle cx="62" cy="62" r="${r}" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="10"/>
+                <circle cx="62" cy="62" r="${r}" fill="none" stroke="${scoreColor}" stroke-width="10"
+                  stroke-linecap="round" stroke-dasharray="${circ}" stroke-dashoffset="${dashOffset}"
+                  transform="rotate(-90 62 62)" style="transition:stroke-dashoffset 0.5s ease"/>
+              </svg>
+              <div class="ring-center">
+                <span class="ring-label">健康度スコア</span>
+                <span class="ring-value tabular">${score}</span>
+                <span class="ring-unit">/ 100点</span>
+              </div>
+            </div>
+
+            <div class="cal-stats">
+              <div>
+                <div style="font-size:11px;color:var(--text-secondary)">あと摂取できる目安</div>
+                <div class="cal-remain-val tabular" style="color:${remainKcal < 0 ? 'var(--status-high)' : 'var(--text-primary)'}">
+                  ${remainKcal} <span style="font-size:12px;font-weight:600;color:var(--text-secondary)">kcal</span>
+                </div>
+              </div>
+              <div class="cal-mini-grid">
+                <div class="cal-mini-box">
+                  <span class="lbl">目標 ${targetMode === 'gh' ? '<span style="color:#38bdf8;font-weight:700">GH</span>' : ''}</span>
+                  <span class="val tabular">${targets.kcal}</span>
+                </div>
+                <div class="cal-mini-box">
+                  <span class="lbl">摂取</span>
+                  <span class="val tabular">${Math.round(totals.kcal)}</span>
+                </div>
+                <div class="cal-mini-box">
+                  <span class="lbl">${targetMode === 'gh' ? '活動(込)' : '運動消費'}</span>
+                  <span class="val tabular" style="color:var(--accent)">${targetMode === 'gh' ? exerciseKcal : `-${exerciseKcal}`}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="pfc-grid">${pfcHtml}</div>
+        </section>
+
+        <!-- Google Health Card -->
+        <section class="card gh-card">
+          <div class="card-header" style="margin-bottom:10px">
+            <div class="card-title">
+              <span>💙 Google Health</span>
+              <span class="nut-badge ${ghStatus.cls}">${ghStatus.label}</span>
+            </div>
+            <button class="btn btn-secondary btn-sm" data-action="sync-gh" ${uiState.ghSyncLoading ? 'disabled' : ''}>
+              ${uiState.ghSyncLoading ? '<span class="spinner spinner-light"></span> 同期中' : '↻ 同期'}
+            </button>
+          </div>
+          <div class="cal-mini-grid">
+            <div class="cal-mini-box">
+              <span class="lbl">歩数</span>
+              <span class="val tabular">${log.steps !== null ? log.steps.toLocaleString() : '--'} <span style="font-size:10px;font-weight:500;color:var(--text-muted)">歩</span></span>
+            </div>
+            <div class="cal-mini-box">
+              <span class="lbl">活動消費</span>
+              <span class="val tabular" style="color:var(--accent)">${log.ghActiveKcal !== null ? log.ghActiveKcal : '--'} <span style="font-size:10px;font-weight:500;color:var(--text-muted)">kcal</span></span>
+            </div>
+            <div class="cal-mini-box">
+              <span class="lbl">総消費</span>
+              <span class="val tabular">${log.ghTotalKcal !== null ? log.ghTotalKcal : '--'} <span style="font-size:10px;font-weight:500;color:var(--text-muted)">kcal</span></span>
+            </div>
+          </div>
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-top:10px;gap:8px;flex-wrap:wrap">
+            <span style="font-size:11px;color:var(--text-muted)">
+              ${appState.settings.ghLastSyncAt ? `最終同期: ${escapeHtml(appState.settings.ghLastSyncAt)}` : (hasGhToday ? '同期済み' : '未同期（設定タブで連携可能）')}
+            </span>
+            <label style="display:flex;align-items:center;gap:5px;font-size:11px;color:var(--text-secondary);cursor:pointer">
+              <input type="checkbox" data-action="toggle-gh-active-priority" ${appState.settings.ghUseActiveEnergy ? 'checked' : ''} style="accent-color:var(--accent)" />
+              実測消費を目標に反映（二重計上防止）
+            </label>
+          </div>
+        </section>
+
+        <!-- AI Nutrition Coach -->
+        <section class="card coach-card">
+          <div class="coach-top">
+            <div class="coach-avatar">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a5 5 0 0 1 5 5v2a5 5 0 0 1-10 0V7a5 5 0 0 1 5-5z"/><path d="M4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2"/><path d="M9 17h6"/></svg>
+            </div>
+            <div class="coach-body">
+              <div class="coach-headline">${escapeHtml(ruleAdvice.headline)}</div>
+              <div class="coach-text">${escapeHtml(log.aiReview || ruleAdvice.text)}</div>
+              <div class="coach-tags">
+                ${ruleAdvice.tags.map(t => `<span class="tag ${t.cls}">${escapeHtml(t.text)}</span>`).join('')}
+              </div>
+            </div>
+          </div>
+          ${appState.settings.apiKey ? `
+            <div style="margin-top:12px;display:flex;justify-content:flex-end">
+              <button class="btn btn-secondary btn-sm" data-action="ask-ai-review" ${uiState.aiCoachLoading ? 'disabled' : ''}>
+                ${uiState.aiCoachLoading ? '<span class="spinner spinner-light"></span> 分析中...' : '✨ AIに今日の総評を聞く'}
+              </button>
+            </div>
+          ` : ''}
+        </section>
+
+        <!-- Quick Weight & Exercise -->
+        <section class="quick-row">
+          <div class="quick-card" data-action="open-weight-modal">
+            <div class="quick-meta">
+              <span class="lbl">体重 ${log.ghWeightSynced ? '<span class="gh-badge">GH同期</span>' : (log.weight === null ? '(最新)' : '(記録済)')}</span>
+              <span class="val tabular">${dispWeight}</span>
+            </div>
+            <div class="quick-icon">⚖️</div>
+          </div>
+          <div class="quick-card" data-action="open-exercise-modal">
+            <div class="quick-meta">
+              <span class="lbl">運動を記録 ${targetMode === 'gh' ? '<span class="gh-badge">GH連動</span>' : ''}</span>
+              <span class="val tabular" style="color:var(--accent)">${targetMode === 'gh' ? exerciseKcal : `-${exerciseKcal}`} <span style="font-size:11px">kcal</span></span>
+            </div>
+            <div class="quick-icon">🔥</div>
+          </div>
+        </section>
+
+        <!-- Meals List -->
+        <section class="meal-section">${mealsHtml}</section>
+
+        <!-- Exercises List -->
+        ${log.exercises.length > 0 ? `
+          <section class="card">
+            <div class="card-header" style="margin-bottom:6px">
+              <div class="card-title">🏃 今日の運動記録</div>
+              <button class="btn btn-secondary btn-sm" data-action="open-exercise-modal">＋ 追加</button>
+            </div>
+            ${exRows}
+          </section>
+        ` : ''}
+      `;
+    }
+
+    /* ---------------- NUTRIENTS VIEW (12項目) ---------------- */
+    function renderNutrientsView() {
+      const { totals, targets } = computeDaySummary(uiState.selectedDate);
+
+      const rowsHtml = NUTRIENT_META.map(m => {
+        const val = totals[m.key];
+        const tgt = targets[m.key];
+        const st = getNutrientStatus(m, val, tgt);
+        const pct = tgt > 0 ? Math.round((val / tgt) * 100) : 0;
+        const barWidth = Math.min(100, (val / (tgt * 1.5)) * 100);
+        const zoneLeft = Math.min(100, (m.minRatio / 1.5) * 100);
+        const zoneWidth = Math.min(100 - zoneLeft, ((Math.min(m.maxRatio, 1.5) - m.minRatio) / 1.5) * 100);
+
+        return `
+          <div class="nut-row">
+            <div class="nut-head">
+              <div class="nut-name-wrap">
+                <span class="nut-name">${m.label}</span>
+                <span class="nut-badge ${st.tagClass}">${st.label}</span>
+              </div>
+              <div class="nut-vals tabular">
+                <strong>${val.toFixed(m.digits)}</strong> / ${tgt}${m.unit}
+                <span style="margin-left:4px;color:${st.color};font-weight:700">(${pct}%)</span>
+              </div>
+            </div>
+            <div class="nut-bar-outer">
+              <div class="nut-zone" style="left:${zoneLeft}%;width:${zoneWidth}%"></div>
+              <div class="nut-fill" style="width:${barWidth}%;background:${st.color}"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      return `
+        <section class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">📊 12栄養素バランス詳細</div>
+              <div class="card-subtitle">点線枠が1日の適正ゾーン（100%＝目標値）</div>
+            </div>
+          </div>
+          <div class="legend-row">
+            <span><span class="legend-dot" style="background:var(--status-low)"></span>不足</span>
+            <span><span class="legend-dot" style="background:var(--status-good)"></span>適正</span>
+            <span><span class="legend-dot" style="background:var(--status-warn)"></span>注意</span>
+            <span><span class="legend-dot" style="background:var(--status-high)"></span>過剰</span>
+          </div>
+          <div class="nutrient-list" style="margin-top:14px">${rowsHtml}</div>
+        </section>
+      `;
+    }
+
+    /* ---------------- GRAPHS VIEW ---------------- */
+    function renderGraphsView() {
+      const days = uiState.graphRange;
+      const metric = uiState.graphMetric;
+      const endDate = uiState.selectedDate;
+      const baseTargets = computeTargets(appState.profile);
+
+      const series = [];
+      for (let i = days - 1; i >= 0; i--) {
+        const dStr = shiftDateStr(endDate, -i);
+        const log = getDayLogReadOnly(dStr);
+        const sum = computeDaySummary(dStr);
+        const [, m, d] = dStr.split('-').map(Number);
+        series.push({
+          date: dStr,
+          label: `${m}/${d}`,
+          weight: log.weight,
+          kcal: Math.round(sum.totals.kcal),
+          score: sum.mealCount > 0 ? sum.score : null,
+          steps: log.steps !== null ? log.steps : 0
+        });
+      }
+
+      let chartSvg = '';
+      if (metric === 'weight') {
+        chartSvg = buildLineChartSvg(series, 'weight', appState.profile.targetWeight, 'kg', '#00e5a0');
+      } else if (metric === 'kcal') {
+        chartSvg = buildBarChartSvg(series, 'kcal', baseTargets.kcal, 'kcal', '#38bdf8', { warnOver: true });
+      } else if (metric === 'steps') {
+        chartSvg = buildBarChartSvg(series, 'steps', 8000, '歩', '#38bdf8', { warnOver: false, highlightGoal: '#00e5a0' });
+      } else {
+        chartSvg = buildLineChartSvg(series, 'score', 80, '点', '#00e5a0', 0, 100);
+      }
+
+      const latestW = getLatestWeight();
+      const diffW = (latestW - appState.profile.targetWeight).toFixed(1);
+
+      return `
+        <section class="card">
+          <div class="card-header">
+            <div class="card-title">📈 推移グラフ</div>
+            <div class="seg-control">
+              <button class="seg-btn ${days === 7 ? 'active' : ''}" data-action="set-graph-range" data-range="7">7日間</button>
+              <button class="seg-btn ${days === 30 ? 'active' : ''}" data-action="set-graph-range" data-range="30">30日間</button>
+            </div>
+          </div>
+
+          <div class="mode-tabs mode-tabs-4" style="margin-bottom:14px">
+            <button class="mode-tab ${metric === 'weight' ? 'active' : ''}" data-action="set-graph-metric" data-metric="weight">体重</button>
+            <button class="mode-tab ${metric === 'kcal' ? 'active' : ''}" data-action="set-graph-metric" data-metric="kcal">摂取kcal</button>
+            <button class="mode-tab ${metric === 'score' ? 'active' : ''}" data-action="set-graph-metric" data-metric="score">スコア</button>
+            <button class="mode-tab ${metric === 'steps' ? 'active' : ''}" data-action="set-graph-metric" data-metric="steps">歩数</button>
+          </div>
+
+          <div class="chart-box">${chartSvg}</div>
+        </section>
+
+        <section class="card">
+          <div class="card-header" style="margin-bottom:8px">
+            <div class="card-title">⚖️ 体重サマリー</div>
+            <button class="btn btn-primary btn-sm" data-action="open-weight-modal">体重を記録</button>
+          </div>
+          <div class="cal-mini-grid">
+            <div class="cal-mini-box">
+              <span class="lbl">最新体重</span>
+              <span class="val tabular">${latestW.toFixed(1)} kg</span>
+            </div>
+            <div class="cal-mini-box">
+              <span class="lbl">目標体重</span>
+              <span class="val tabular">${Number(appState.profile.targetWeight).toFixed(1)} kg</span>
+            </div>
+            <div class="cal-mini-box">
+              <span class="lbl">目標まで</span>
+              <span class="val tabular" style="color:var(--accent)">${diffW > 0 ? '+' : ''}${diffW} kg</span>
+            </div>
+          </div>
+        </section>
+      `;
+    }
+
+    function buildLineChartSvg(series, key, targetVal, unit, color, fixedMin = null, fixedMax = null) {
+      const W = 400, H = 210, padL = 38, padR = 14, padT = 18, padB = 28;
+      const plotW = W - padL - padR;
+      const plotH = H - padT - padB;
+
+      const vals = series.map(s => s[key]).filter(v => v !== null);
+      if (vals.length === 0) {
+        return `<div style="padding:48px 12px;text-align:center;color:var(--text-muted);font-size:12.5px">この期間の記録がまだありません</div>`;
+      }
+
+      let minV = fixedMin !== null ? fixedMin : Math.min(...vals, targetVal ?? Infinity) - 1;
+      let maxV = fixedMax !== null ? fixedMax : Math.max(...vals, targetVal ?? -Infinity) + 1;
+      if (maxV - minV < 2) { minV -= 1; maxV += 1; }
+
+      const xOf = idx => padL + (series.length <= 1 ? plotW / 2 : (idx / (series.length - 1)) * plotW);
+      const yOf = val => padT + plotH - ((val - minV) / (maxV - minV)) * plotH;
+
+      const pts = [];
+      series.forEach((s, i) => {
+        if (s[key] !== null) pts.push({ x: xOf(i), y: yOf(s[key]), val: s[key], label: s.label });
+      });
+
+      const linePath = pts.map((p, i) => `${i === 0 ? 'M' : 'L'}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+      const areaPath = pts.length > 1
+        ? `${linePath} L${pts[pts.length - 1].x.toFixed(1)},${(padT + plotH).toFixed(1)} L${pts[0].x.toFixed(1)},${(padT + plotH).toFixed(1)} Z`
+        : '';
+
+      const targetY = targetVal !== null && targetVal >= minV && targetVal <= maxV ? yOf(targetVal) : null;
+      const step = series.length > 10 ? 5 : 1;
+
+      return `
+        <svg viewBox="0 0 ${W} ${H}">
+          <defs>
+            <linearGradient id="lineAreaGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="${color}" stop-opacity="0.28"/>
+              <stop offset="100%" stop-color="${color}" stop-opacity="0.0"/>
+            </linearGradient>
+          </defs>
+          ${[0, 0.5, 1].map(t => {
+            const y = padT + plotH * t;
+            const v = maxV - (maxV - minV) * t;
+            return `
+              <line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="rgba(255,255,255,0.06)"/>
+              <text x="${padL - 6}" y="${y + 4}" text-anchor="end" fill="#64748b" font-size="10">${v.toFixed(key === 'weight' ? 1 : 0)}</text>
+            `;
+          }).join('')}
+          ${targetY !== null ? `
+            <line x1="${padL}" y1="${targetY}" x2="${W - padR}" y2="${targetY}" stroke="#f59e0b" stroke-dasharray="4 4" stroke-width="1.2"/>
+            <text x="${W - padR}" y="${targetY - 4}" text-anchor="end" fill="#f59e0b" font-size="9.5">目標 ${targetVal}${unit}</text>
+          ` : ''}
+          ${areaPath ? `<path d="${areaPath}" fill="url(#lineAreaGrad)"/>` : ''}
+          <path d="${linePath}" fill="none" stroke="${color}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+          ${pts.map(p => `<circle cx="${p.x}" cy="${p.y}" r="3.5" fill="#0b0e14" stroke="${color}" stroke-width="2"/>`).join('')}
+          ${series.map((s, i) => (i % step === 0 || i === series.length - 1)
+            ? `<text x="${xOf(i)}" y="${H - 8}" text-anchor="middle" fill="#64748b" font-size="9.5">${s.label}</text>` : ''
+          ).join('')}
+        </svg>
+      `;
+    }
+
+    function buildBarChartSvg(series, key, targetVal, unit, color, options = {}) {
+      const { warnOver = true, highlightGoal = null } = options;
+      const W = 400, H = 210, padL = 42, padR = 14, padT = 18, padB = 28;
+      const plotW = W - padL - padR;
+      const plotH = H - padT - padB;
+
+      const maxV = Math.max(targetVal * 1.25, ...series.map(s => s[key]), 500);
+      const barW = Math.max(4, (plotW / series.length) * 0.62);
+      const yOf = val => padT + plotH - (val / maxV) * plotH;
+      const targetY = yOf(targetVal);
+      const step = series.length > 10 ? 5 : 1;
+
+      return `
+        <svg viewBox="0 0 ${W} ${H}">
+          ${[0, 0.5, 1].map(t => {
+            const y = padT + plotH * t;
+            const v = Math.round(maxV * (1 - t));
+            return `
+              <line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="rgba(255,255,255,0.06)"/>
+              <text x="${padL - 6}" y="${y + 4}" text-anchor="end" fill="#64748b" font-size="10">${v}</text>
+            `;
+          }).join('')}
+          ${series.map((s, i) => {
+            const cx = padL + ((i + 0.5) / series.length) * plotW;
+            const h = (s[key] / maxV) * plotH;
+            const y = padT + plotH - h;
+            let fill = color;
+            if (warnOver && s[key] > targetVal * 1.1) fill = '#fb7185';
+            else if (highlightGoal && s[key] >= targetVal) fill = highlightGoal;
+            return `
+              <rect x="${cx - barW / 2}" y="${y}" width="${barW}" height="${Math.max(0, h)}" rx="3" fill="${fill}" opacity="0.9"/>
+              ${(i % step === 0 || i === series.length - 1) ? `<text x="${cx}" y="${H - 8}" text-anchor="middle" fill="#64748b" font-size="9.5">${s.label}</text>` : ''}
+            `;
+          }).join('')}
+          <line x1="${padL}" y1="${targetY}" x2="${W - padR}" y2="${targetY}" stroke="#00e5a0" stroke-dasharray="4 4" stroke-width="1.3"/>
+          <text x="${W - padR}" y="${targetY - 4}" text-anchor="end" fill="#00e5a0" font-size="9.5">目標 ${targetVal.toLocaleString()}${unit}</text>
+        </svg>
+      `;
+    }
+
+    /* ---------------- SETTINGS VIEW (4 Clean Distinct Cards) ---------------- */
+    function renderSettingsView() {
+      const p = appState.profile;
+      const s = appState.settings;
+      const targets = computeTargets(p);
+      const ghStatus = getGhTokenStatus();
+      const currentOrigin = window.location.origin || '(ローカルファイル)';
+
+      return `
+        <!-- 1. Google Health API v4 Card -->
+        <section class="card gh-card">
+          <div class="card-header">
+            <div class="card-title">💙 Google Health API v4 連携</div>
+            <span class="nut-badge ${ghStatus.cls}">${ghStatus.label}</span>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="setGhClientId">Google OAuth クライアントID（Webアプリケーション用）</label>
+            <input type="text" class="input" id="setGhClientId" value="${escapeHtml(s.ghClientId)}" placeholder="xxxx-xxxx.apps.googleusercontent.com" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="setGhSyncDays">同期する期間（total-calories上限14日対応）</label>
+            <select class="select" id="setGhSyncDays">
+              <option value="7" ${Number(s.ghSyncDays) === 7 ? 'selected' : ''}>直近 7日間（推奨）</option>
+              <option value="14" ${Number(s.ghSyncDays) === 14 ? 'selected' : ''}>直近 14日間</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">承認済みのJavaScript生成元（Google Cloud Consoleへ貼り付け）</label>
+            <div class="origin-box">
+              <span style="flex:1">${escapeHtml(currentOrigin)}</span>
+              <button type="button" class="btn btn-secondary btn-sm" data-action="copy-origin">コピー</button>
+            </div>
+          </div>
+          <div class="btn-row">
+            <button type="button" class="btn btn-primary btn-sm" data-action="save-gh-settings">設定を保存</button>
+            <button type="button" class="btn btn-secondary btn-sm" data-action="connect-gh">Google Healthに接続</button>
+            <button type="button" class="btn btn-secondary btn-sm" data-action="sync-gh" ${uiState.ghSyncLoading ? 'disabled' : ''}>
+              ${uiState.ghSyncLoading ? '同期中...' : '今すぐ同期'}
+            </button>
+            <button type="button" class="btn btn-secondary btn-sm" data-action="demo-sync-gh">デモ同期</button>
+            <button type="button" class="btn btn-danger btn-sm" data-action="disconnect-gh">連携解除</button>
+          </div>
+          ${s.ghLastError ? `<div class="gh-error-box"><strong>直近の同期エラー:</strong>\n${escapeHtml(s.ghLastError)}</div>` : ''}
+        </section>
+
+        <!-- 2. Gemini AI Settings Card -->
+        <section class="card">
+          <div class="card-header">
+            <div class="card-title">🤖 Gemini AI 連携設定</div>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="setApiKey">Gemini API キー（端末内 localStorage のみに保存）</label>
+            <input type="password" class="input" id="setApiKey" value="${escapeHtml(s.apiKey)}" placeholder="AIza..." />
+            <span class="helper-text">未設定でもデモ解析で動作します。登録すると写真・自由文章の実AI解析が有効になります。</span>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="setModel">使用モデル名（503混雑時は自動で代替モデルへ切替）</label>
+            <input type="text" class="input" id="setModel" value="${escapeHtml(s.model)}" placeholder="${DEFAULT_AI_MODEL}" />
+            <div class="mult-row" style="margin-top:6px">
+              ${AI_MODEL_PRESETS.map(m => `
+                <button type="button" class="mult-btn ${s.model === m ? 'active' : ''}" data-action="pick-ai-model" data-model="${m}">${m}</button>
+              `).join('')}
+            </div>
+          </div>
+          <div class="btn-row">
+            <button type="button" class="btn btn-primary btn-sm" data-action="save-ai-settings">保存</button>
+            <button type="button" class="btn btn-secondary btn-sm" data-action="test-ai-conn">接続テスト</button>
+            <button type="button" class="btn btn-danger btn-sm" data-action="clear-api-key">キー削除</button>
+          </div>
+        </section>
+
+        <!-- 3. Profile & Targets Card -->
+        <section class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">👤 プロフィール・目標設定</div>
+              <div class="card-subtitle tabular">基本目標: ${targets.kcal} kcal / P ${targets.protein}g / F ${targets.fat}g / C ${targets.carb}g</div>
+            </div>
+          </div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label class="form-label" for="profGender">性別</label>
+              <select class="select" id="profGender">
+                <option value="male" ${p.gender === 'male' ? 'selected' : ''}>男性</option>
+                <option value="female" ${p.gender === 'female' ? 'selected' : ''}>女性</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="profAge">年齢</label>
+              <input type="number" class="input" id="profAge" value="${p.age}" min="10" max="110" />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="profHeight">身長 (cm)</label>
+              <input type="number" class="input" id="profHeight" value="${p.height}" step="0.5" />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="profWeight">現在体重 (kg)</label>
+              <input type="number" class="input" id="profWeight" value="${p.weight}" step="0.1" />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="profTargetWeight">目標体重 (kg)</label>
+              <input type="number" class="input" id="profTargetWeight" value="${p.targetWeight}" step="0.1" />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="profGoal">目的</label>
+              <select class="select" id="profGoal">
+                <option value="lose" ${p.goal === 'lose' ? 'selected' : ''}>減量（ダイエット）</option>
+                <option value="maintain" ${p.goal === 'maintain' ? 'selected' : ''}>維持（健康管理）</option>
+                <option value="gain" ${p.goal === 'gain' ? 'selected' : ''}>増量（バルクアップ）</option>
+              </select>
+            </div>
+            <div class="form-group full">
+              <label class="form-label" for="profActivity">普段の活動レベル</label>
+              <select class="select" id="profActivity">
+                <option value="low" ${p.activity === 'low' ? 'selected' : ''}>低い（デスクワーク中心）</option>
+                <option value="moderate" ${p.activity === 'moderate' ? 'selected' : ''}>普通（通勤・立ち仕事や週2〜3運動）</option>
+                <option value="high" ${p.activity === 'high' ? 'selected' : ''}>高い（肉体労働や毎日の運動）</option>
+              </select>
+            </div>
+          </div>
+          <button type="button" class="btn btn-primary btn-full" data-action="save-profile">プロフィールを保存して目標を再計算</button>
+        </section>
+
+        <!-- 4. Data Backup & Reset Card -->
+        <section class="card">
+          <div class="card-header">
+            <div class="card-title">💾 データ管理・バックアップ</div>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px">
+            <button type="button" class="btn btn-secondary btn-sm" data-action="export-json">JSONダウンロード</button>
+            <button type="button" class="btn btn-secondary btn-sm" data-action="copy-json">JSONをコピー</button>
+            <button type="button" class="btn btn-secondary btn-sm" data-action="trigger-import">JSONインポート</button>
+            <button type="button" class="btn btn-secondary btn-sm" data-action="inject-sample">サンプルデータ投入</button>
+          </div>
+          <p class="helper-text" style="margin-bottom:10px">※安全のため、バックアップJSONにはAPIキー・認証トークンを含めません。復元時も端末内のキーは保護されます。</p>
+          <input type="file" id="importJsonFile" accept="application/json" class="hidden" />
+          <button type="button" class="btn btn-danger btn-full btn-sm" data-action="confirm-reset">全データを初期化</button>
+        </section>
+      `;
+    }
+
+    /* ==========================================================================
+       MODALS (Meal AI / Edit Meal / Exercise / Weight / Confirm Reset)
+       ========================================================================== */
+    let mealModalState = {
+      mealType: getDefaultMealTypeByTime(),
+      mode: 'ai',
+      imageObj: null,
+      text: '',
+      loading: false,
+      error: '',
+      result: null,
+      searchQuery: ''
+    };
+
+    function openModal(html) {
+      document.getElementById('modalSheet').innerHTML = html;
+      document.getElementById('modalBackdrop').classList.add('open');
+    }
+
+    function closeModal() {
+      document.getElementById('modalBackdrop').classList.remove('open');
+    }
+
+    function openMealModal(defaultMealType) {
+      mealModalState = {
+        mealType: defaultMealType || getDefaultMealTypeByTime(),
+        mode: 'ai',
+        imageObj: null,
+        text: '',
+        loading: false,
+        error: '',
+        result: null,
+        searchQuery: ''
+      };
+      renderMealModal();
+    }
+
+    function renderMealModal() {
+      const ms = mealModalState;
+      const mealTabs = MEAL_TYPES.map(m => `
+        <button type="button" class="pill-tab ${ms.mealType === m.id ? 'active' : ''}" data-action="modal-mealtype" data-mealtype="${m.id}">
+          ${m.icon} ${m.label}
+        </button>
+      `).join('');
+
+      let bodyHtml = '';
+
+      if (ms.mode === 'ai') {
+        if (ms.result) {
+          const checkedItems = ms.result.items.filter(it => it.checked);
+          const sumKcal = Math.round(checkedItems.reduce((s, it) => s + it.kcal * it.multiplier, 0));
+          bodyHtml = `
+            <div style="background:var(--accent-dim);border:1px solid rgba(0,229,160,0.3);border-radius:12px;padding:10px 12px;font-size:12px;color:var(--text-primary)">
+              ✨ ${escapeHtml(ms.result.comment || '品目を自動識別しました。分量を選んで登録してください。')}
+            </div>
+            <div style="display:flex;flex-direction:column;gap:8px">
+              ${ms.result.items.map((it, idx) => {
+                const k = Math.round(it.kcal * it.multiplier);
+                const p = (it.protein * it.multiplier).toFixed(1);
+                const f = (it.fat * it.multiplier).toFixed(1);
+                const c = (it.carb * it.multiplier).toFixed(1);
+                const salt = (it.salt * it.multiplier).toFixed(1);
+                return `
+                  <div class="ai-item-card ${it.checked ? '' : 'unchecked'}">
+                    <div class="ai-item-top">
+                      <input type="checkbox" class="ai-check" data-action="toggle-ai-item" data-idx="${idx}" ${it.checked ? 'checked' : ''} />
+                      <div style="flex:1;min-width:0">
+                        <div style="font-weight:700;font-size:13.5px">${escapeHtml(it.name)}</div>
+                        <div style="font-size:11px;color:var(--text-secondary)" class="tabular">
+                          ${k} kcal ・ P ${p}g ・ F ${f}g ・ C ${c}g ・ 塩分 ${salt}g
+                        </div>
+                      </div>
+                    </div>
+                    <div class="mult-row">
+                      <span style="font-size:11px;color:var(--text-muted)">分量:</span>
+                      ${MEAL_MULT_OPTIONS.map(opt => `
+                        <button type="button" class="mult-btn ${it.multiplier === opt.value ? 'active' : ''}" data-action="set-ai-mult" data-idx="${idx}" data-mult="${opt.value}">${opt.label}</button>
+                      `).join('')}
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+            <div style="display:flex;gap:8px;margin-top:4px">
+              <button type="button" class="btn btn-secondary" data-action="reset-ai-result">やり直す</button>
+              <button type="button" class="btn btn-primary" style="flex:1" data-action="commit-ai-items" ${checkedItems.length === 0 ? 'disabled' : ''}>
+                まとめて記録 (${checkedItems.length}品 / ${sumKcal} kcal)
+              </button>
+            </div>
+          `;
+        } else {
+          bodyHtml = `
+            <label class="photo-zone" for="mealPhotoInput">
+              ${ms.imageObj ? `
+                <div class="photo-preview-wrap">
+                  <img src="${ms.imageObj.dataUrl}" alt="食事プレビュー" />
+                  <button type="button" class="photo-remove-btn" data-action="remove-meal-photo">✕</button>
+                </div>
+              ` : `
+                <div style="font-size:26px;margin-bottom:4px">📷</div>
+                <div style="font-weight:700;font-size:13.5px">食事の写真を撮る / 選ぶ</div>
+                <div style="font-size:11.5px;color:var(--text-secondary)">自動でリサイズして12栄養素を推定します</div>
+              `}
+            </label>
+            <input type="file" id="mealPhotoInput" accept="image/*" class="hidden" />
+
+            <div class="form-group" style="margin-bottom:0">
+              <label class="form-label" for="mealTextInput">食べたものを一言で入力（写真への補足もOK）</label>
+              <textarea class="textarea" id="mealTextInput" placeholder="例：コンビニの鮭おにぎり、サラダチキン、無糖カフェラテ&#10;例：白菜と豚肉の鍋、2人前の半分食べた">${escapeHtml(ms.text)}</textarea>
+            </div>
+
+            ${ms.error ? `<div style="color:var(--status-high);font-size:12px;background:rgba(251,113,133,0.12);padding:9px 11px;border-radius:10px;word-break:break-word">${escapeHtml(ms.error)}</div>` : ''}
+
+            <button type="button" class="btn btn-primary btn-full" data-action="run-ai-analyze" ${ms.loading ? 'disabled' : ''}>
+              ${ms.loading ? '<span class="spinner"></span> AIが栄養素を解析中...' : '✨ AIで自動解析する'}
+            </button>
+            <div class="helper-text" style="text-align:center">
+              ${appState.settings.apiKey ? `接続モデル: ${escapeHtml(appState.settings.model)}（混雑時は自動フォールバック）` : '※APIキー未設定のためデモ解析モードで動作します'}
+            </div>
+          `;
+        }
+      } else if (ms.mode === 'preset') {
+        const q = ms.searchQuery.trim().toLowerCase();
+        const filtered = FOOD_MASTER.filter(f => !q || f.name.toLowerCase().includes(q) || f.category.includes(q));
+        bodyHtml = `
+          <input type="text" class="input" id="presetSearchInput" value="${escapeHtml(ms.searchQuery)}" placeholder="定番メニューを検索（例：おにぎり、鮭、プロテイン）" />
+          <div class="preset-list">
+            ${filtered.map(f => `
+              <div class="preset-row">
+                <div style="min-width:0;flex:1">
+                  <div style="font-weight:700;font-size:13px">${escapeHtml(f.name)}</div>
+                  <div style="font-size:11px;color:var(--text-muted)" class="tabular">${f.kcal} kcal ・ P${f.protein}g F${f.fat}g C${f.carb}g</div>
+                </div>
+                <button type="button" class="btn btn-primary btn-sm" data-action="quick-add-food" data-foodid="${f.id}">追加</button>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      } else {
+        const favItems = appState.favorites.map(id => FOOD_MASTER.find(f => f.id === id)).filter(Boolean);
+        const list = [...appState.history, ...favItems];
+        bodyHtml = `
+          <div class="preset-list">
+            ${list.length === 0 ? '<div style="text-align:center;color:var(--text-muted);padding:24px">まだ履歴がありません</div>' : list.map((f, idx) => `
+              <div class="preset-row">
+                <div style="min-width:0;flex:1">
+                  <div style="font-weight:700;font-size:13px">${escapeHtml(f.name)}</div>
+                  <div style="font-size:11px;color:var(--text-muted)" class="tabular">${Math.round(f.kcal)} kcal ・ P${Number(f.protein).toFixed(1)}g</div>
+                </div>
+                <button type="button" class="btn btn-primary btn-sm" data-action="quick-add-history" data-idx="${idx}">追加</button>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      }
+
+      openModal(`
+        <div class="sheet-header">
+          <div class="sheet-title">🍽️ 食事を記録 (${formatDateLabel(uiState.selectedDate)})</div>
+          <button type="button" class="sheet-close" data-action="close-modal">✕</button>
+        </div>
+        <div class="sheet-body">
+          <div class="pill-tabs">${mealTabs}</div>
+          <div class="mode-tabs">
+            <button type="button" class="mode-tab ${ms.mode === 'ai' ? 'active' : ''}" data-action="modal-mode" data-mode="ai">✨ AI解析</button>
+            <button type="button" class="mode-tab ${ms.mode === 'preset' ? 'active' : ''}" data-action="modal-mode" data-mode="preset">定番55品</button>
+            <button type="button" class="mode-tab ${ms.mode === 'history' ? 'active' : ''}" data-action="modal-mode" data-mode="history">履歴・定番</button>
+          </div>
+          ${bodyHtml}
+        </div>
+      `);
+    }
+
+    function openEditMealModal(mealType, uid) {
+      const log = getDayLogReadOnly(uiState.selectedDate);
+      const item = (log.meals[mealType] || []).find(x => x.uid === uid);
+      if (!item) return;
+      const curMult = Number(item.multiplier) || 1;
+      const baseKcal = Number(item.kcal) || 0;
+
+      openModal(`
+        <div class="sheet-header">
+          <div class="sheet-title">✎ 記録済みの食事を編集</div>
+          <button type="button" class="sheet-close" data-action="close-modal">✕</button>
+        </div>
+        <div class="sheet-body">
+          <div class="form-group" style="margin-bottom:0">
+            <label class="form-label" for="editMealName">品目名</label>
+            <input type="text" class="input" id="editMealName" value="${escapeHtml(item.name)}" />
+          </div>
+          <div class="form-group" style="margin-bottom:0">
+            <label class="form-label" for="editMealMult">分量倍率（1人前 = 1.0）</label>
+            <input type="number" class="input tabular" id="editMealMult" value="${curMult}" step="0.05" min="0.1" max="10" data-basekcal="${baseKcal}" />
+            <div class="mult-row" style="margin-top:6px">
+              ${MEAL_MULT_OPTIONS.map(opt => `
+                <button type="button" class="mult-btn ${curMult === opt.value ? 'active' : ''}" data-action="pick-edit-mult" data-mult="${opt.value}">${opt.label}</button>
+              `).join('')}
+            </div>
+          </div>
+          <div style="background:var(--bg-input);border-radius:12px;padding:10px 12px;text-align:center">
+            <span style="font-size:11px;color:var(--text-secondary)">反映後のエネルギー</span>
+            <div id="editMealEstKcal" class="tabular" style="font-size:20px;font-weight:800;color:var(--accent)">${Math.round(baseKcal * curMult)} kcal</div>
+          </div>
+          <button type="button" class="btn btn-primary btn-full" data-action="save-edit-meal" data-mealtype="${mealType}" data-uid="${uid}">変更を保存</button>
+        </div>
+      `);
+    }
+
+    function openExerciseModal() {
+      const w = getLatestWeight();
+      openModal(`
+        <div class="sheet-header">
+          <div class="sheet-title">🔥 運動を記録</div>
+          <button type="button" class="sheet-close" data-action="close-modal">✕</button>
+        </div>
+        <div class="sheet-body">
+          <div class="form-group" style="margin-bottom:0">
+            <label class="form-label" for="exSelect">運動メニュー</label>
+            <select class="select" id="exSelect">
+              ${EXERCISE_MASTER.map(ex => `<option value="${ex.id}">${ex.icon} ${ex.name} (${ex.mets} METs)</option>`).join('')}
+            </select>
+          </div>
+          <div class="form-group" style="margin-bottom:0">
+            <label class="form-label" for="exMinRange">時間（分）: <strong id="exMinLabel" class="tabular" style="color:var(--accent)">30分</strong></label>
+            <input type="range" id="exMinRange" min="5" max="120" step="5" value="30" style="width:100%;accent-color:var(--accent)" />
+            <div class="mult-row" style="margin-top:6px">
+              ${[15, 30, 45, 60].map(m => `<button type="button" class="mult-btn" data-action="set-ex-min" data-min="${m}">${m}分</button>`).join('')}
+            </div>
+          </div>
+          <div style="background:var(--bg-input);border-radius:12px;padding:12px;text-align:center">
+            <span style="font-size:11.5px;color:var(--text-secondary)">推定消費カロリー（体重 ${w.toFixed(1)}kg）</span>
+            <div id="exEstKcal" class="tabular" style="font-size:24px;font-weight:800;color:var(--accent)">
+              ${Math.round(EXERCISE_MASTER[0].mets * w * 0.5 * 1.05)} kcal
+            </div>
+          </div>
+          <button type="button" class="btn btn-primary btn-full" data-action="save-exercise">この運動を記録する</button>
+        </div>
+      `);
+    }
+
+    function openWeightModal() {
+      const log = getDayLogReadOnly(uiState.selectedDate);
+      const curW = log.weight !== null ? log.weight : getLatestWeight();
+      const curBf = log.bodyFat !== null ? log.bodyFat : '';
+      openModal(`
+        <div class="sheet-header">
+          <div class="sheet-title">⚖️ 体重・体脂肪率を記録 (${formatDateLabel(uiState.selectedDate)})</div>
+          <button type="button" class="sheet-close" data-action="close-modal">✕</button>
+        </div>
+        <div class="sheet-body">
+          <div class="form-grid">
+            <div class="form-group" style="margin-bottom:0">
+              <label class="form-label" for="inputWeight">体重 (kg)</label>
+              <input type="number" class="input" id="inputWeight" value="${curW}" step="0.1" min="20" max="250" />
+            </div>
+            <div class="form-group" style="margin-bottom:0">
+              <label class="form-label" for="inputBodyFat">体脂肪率 (% / 任意)</label>
+              <input type="number" class="input" id="inputBodyFat" value="${curBf}" step="0.1" min="3" max="60" placeholder="例: 19.5" />
+            </div>
+          </div>
+          <button type="button" class="btn btn-primary btn-full" data-action="save-weight">記録を保存</button>
+        </div>
+      `);
+    }
+
+    function openConfirmResetModal() {
+      openModal(`
+        <div class="sheet-header">
+          <div class="sheet-title">⚠️ 全データの初期化</div>
+          <button type="button" class="sheet-close" data-action="close-modal">✕</button>
+        </div>
+        <div class="sheet-body">
+          <p style="font-size:13px;color:var(--text-secondary)">すべての食事・運動・体重記録および設定を削除します。この操作は元に戻せません。</p>
+          <div style="display:flex;gap:8px">
+            <button type="button" class="btn btn-secondary" style="flex:1" data-action="close-modal">キャンセル</button>
+            <button type="button" class="btn btn-danger" style="flex:1" data-action="execute-reset">初期化する</button>
+          </div>
+        </div>
+      `);
+    }
+
+    /* ==========================================================================
+       Global Event Delegation (Click / Input / Change)
+       ========================================================================== */
+    function updateExercisePreview() {
+      const sel = document.getElementById('exSelect');
+      const rng = document.getElementById('exMinRange');
+      const lbl = document.getElementById('exMinLabel');
+      const est = document.getElementById('exEstKcal');
+      if (!sel || !rng) return;
+      const ex = EXERCISE_MASTER.find(x => x.id === sel.value) || EXERCISE_MASTER[0];
+      const min = Number(rng.value) || 30;
+      const kcal = Math.round(ex.mets * getLatestWeight() * (min / 60) * 1.05);
+      lbl.textContent = `${min}分`;
+      est.textContent = `${kcal} kcal`;
+    }
+
+    document.addEventListener('click', async e => {
+      const target = e.target.closest('[data-action]');
+      if (!target) {
+        if (e.target.id === 'modalBackdrop') closeModal();
+        return;
+      }
+      // チェックボックスは change イベントに専任させる
+      if (target.tagName === 'INPUT' && target.type === 'checkbox') return;
+
+      const action = target.dataset.action;
+
+      try {
+        if (action === 'close-modal') {
+          closeModal();
+        } else if (action === 'inject-sample') {
+          injectSampleData();
+        } else if (action === 'toggle-meal-group') {
+          const mt = target.dataset.mealtype;
+          uiState.expandedMeals[mt] = !uiState.expandedMeals[mt];
+          renderApp();
+        } else if (action === 'open-meal-modal') {
+          e.stopPropagation();
+          openMealModal(target.dataset.mealtype);
+        } else if (action === 'open-edit-meal') {
+          openEditMealModal(target.dataset.mealtype, target.dataset.uid);
+        } else if (action === 'pick-edit-mult') {
+          const inp = document.getElementById('editMealMult');
+          const est = document.getElementById('editMealEstKcal');
+          if (inp) {
+            inp.value = target.dataset.mult;
+            const base = Number(inp.dataset.basekcal) || 0;
+            if (est) est.textContent = `${Math.round(base * Number(inp.value))} kcal`;
+            document.querySelectorAll('[data-action="pick-edit-mult"]').forEach(b => {
+              b.classList.toggle('active', b.dataset.mult === target.dataset.mult);
+            });
+          }
+        } else if (action === 'save-edit-meal') {
+          const nameVal = (document.getElementById('editMealName')?.value || '').trim();
+          const multVal = parseFloat(document.getElementById('editMealMult')?.value);
+          if (!nameVal || isNaN(multVal) || multVal <= 0) {
+            showToast('品目名と正しい分量倍率を入力してください');
+            return;
+          }
+          const log = ensureDayLog(uiState.selectedDate);
+          const item = (log.meals[target.dataset.mealtype] || []).find(x => x.uid === target.dataset.uid);
+          if (item) {
+            item.name = nameVal;
+            item.multiplier = Math.round(multVal * 100) / 100;
+            log.aiReview = '';
+            saveState();
+            closeModal();
+            renderApp();
+            showToast('食事記録を更新しました');
+          }
+        } else if (action === 'delete-meal') {
+          const log = ensureDayLog(uiState.selectedDate);
+          const mt = target.dataset.mealtype;
+          log.meals[mt] = log.meals[mt].filter(x => x.uid !== target.dataset.uid);
+          log.aiReview = '';
+          saveState();
+          renderApp();
+          showToast('食事を削除しました');
+        } else if (action === 'open-exercise-modal') {
+          openExerciseModal();
+        } else if (action === 'set-ex-min') {
+          const rng = document.getElementById('exMinRange');
+          if (rng) { rng.value = target.dataset.min; updateExercisePreview(); }
+        } else if (action === 'save-exercise') {
+          const sel = document.getElementById('exSelect');
+          const rng = document.getElementById('exMinRange');
+          const ex = EXERCISE_MASTER.find(x => x.id === sel.value) || EXERCISE_MASTER[0];
+          const min = Number(rng.value) || 30;
+          const kcal = Math.round(ex.mets * getLatestWeight() * (min / 60) * 1.05);
+          const log = ensureDayLog(uiState.selectedDate);
+          log.exercises.push({ uid: 'ex_' + Date.now(), id: ex.id, name: ex.name, icon: ex.icon, minutes: min, kcal });
+          saveState();
+          closeModal();
+          renderApp();
+          showToast(`${ex.name} (${min}分 / -${kcal}kcal) を記録しました`);
+        } else if (action === 'delete-exercise') {
+          const log = ensureDayLog(uiState.selectedDate);
+          log.exercises = log.exercises.filter(x => x.uid !== target.dataset.uid);
+          saveState();
+          renderApp();
+          showToast('運動記録を削除しました');
+        } else if (action === 'open-weight-modal') {
+          openWeightModal();
+        } else if (action === 'save-weight') {
+          const wVal = parseFloat(document.getElementById('inputWeight').value);
+          const bfRaw = document.getElementById('inputBodyFat').value;
+          if (isNaN(wVal) || wVal < 20) {
+            showToast('正しい体重を入力してください');
+            return;
+          }
+          const log = ensureDayLog(uiState.selectedDate);
+          log.weight = wVal;
+          log.bodyFat = bfRaw !== '' && !isNaN(parseFloat(bfRaw)) ? parseFloat(bfRaw) : null;
+          if (uiState.selectedDate === getTodayStr()) appState.profile.weight = wVal;
+          saveState();
+          closeModal();
+          renderApp();
+          showToast(`体重 ${wVal.toFixed(1)}kg を記録しました`);
+        } else if (action === 'modal-mealtype') {
+          mealModalState.mealType = target.dataset.mealtype;
+          renderMealModal();
+        } else if (action === 'modal-mode') {
+          mealModalState.mode = target.dataset.mode;
+          renderMealModal();
+        } else if (action === 'remove-meal-photo') {
+          e.preventDefault();
+          e.stopPropagation();
+          mealModalState.imageObj = null;
+          renderMealModal();
+        } else if (action === 'run-ai-analyze') {
+          if (!mealModalState.text.trim() && !mealModalState.imageObj) {
+            mealModalState.error = '食事の写真を選ぶか、食べたものを一言入力してください。';
+            renderMealModal();
+            return;
+          }
+          mealModalState.loading = true;
+          mealModalState.error = '';
+          renderMealModal();
+          try {
+            const res = await analyzeMealWithAI(mealModalState.text, mealModalState.imageObj);
+            mealModalState.result = {
+              isDemo: res.isDemo,
+              comment: res.comment,
+              items: res.items.map(it => ({ ...it, checked: true, multiplier: it.multiplier || 1 }))
+            };
+          } catch (err) {
+            mealModalState.error = err.message || '解析に失敗しました。もう一度お試しください。';
+          } finally {
+            mealModalState.loading = false;
+            renderMealModal();
+          }
+        } else if (action === 'set-ai-mult') {
+          const idx = Number(target.dataset.idx);
+          const mv = Number(target.dataset.mult);
+          if (mealModalState.result?.items[idx]) {
+            mealModalState.result.items[idx].multiplier = mv;
+            renderMealModal();
+          }
+        } else if (action === 'reset-ai-result') {
+          mealModalState.result = null;
+          renderMealModal();
+        } else if (action === 'commit-ai-items') {
+          const log = ensureDayLog(uiState.selectedDate);
+          const chosen = mealModalState.result.items.filter(it => it.checked);
+          chosen.forEach(it => {
+            const entry = { ...it, uid: 'm_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6) };
+            delete entry.checked;
+            log.meals[mealModalState.mealType].push(entry);
+            addHistoryItem(entry);
+          });
+          log.aiReview = '';
+          saveState();
+          closeModal();
+          renderApp();
+          showToast(`${chosen.length}品の食事を記録しました`);
+        } else if (action === 'quick-add-food') {
+          const f = FOOD_MASTER.find(x => x.id === target.dataset.foodid);
+          if (f) {
+            const log = ensureDayLog(uiState.selectedDate);
+            const entry = { ...f, multiplier: 1, uid: 'm_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6) };
+            log.meals[mealModalState.mealType].push(entry);
+            addHistoryItem(entry);
+            log.aiReview = '';
+            saveState();
+            renderApp();
+            showToast(`${f.name} を追加しました`);
+          }
+        } else if (action === 'quick-add-history') {
+          const favItems = appState.favorites.map(id => FOOD_MASTER.find(f => f.id === id)).filter(Boolean);
+          const list = [...appState.history, ...favItems];
+          const f = list[Number(target.dataset.idx)];
+          if (f) {
+            const log = ensureDayLog(uiState.selectedDate);
+            const entry = { ...f, multiplier: 1, uid: 'm_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6) };
+            log.meals[mealModalState.mealType].push(entry);
+            log.aiReview = '';
+            saveState();
+            renderApp();
+            showToast(`${f.name} を追加しました`);
+          }
+        } else if (action === 'ask-ai-review') {
+          uiState.aiCoachLoading = true;
+          renderApp();
+          try {
+            await generateAiDailyReview(uiState.selectedDate);
+            showToast('AIコーチの総評を更新しました');
+          } catch (err) {
+            showToast(err.message || 'AI総評の取得に失敗しました');
+          } finally {
+            uiState.aiCoachLoading = false;
+            renderApp();
+          }
+        } else if (action === 'set-graph-range') {
+          uiState.graphRange = Number(target.dataset.range);
+          renderApp();
+        } else if (action === 'set-graph-metric') {
+          uiState.graphMetric = target.dataset.metric;
+          renderApp();
+        } else if (action === 'pick-ai-model') {
+          const inp = document.getElementById('setModel');
+          if (inp) inp.value = target.dataset.model;
+          appState.settings.model = target.dataset.model;
+          saveState();
+          renderApp();
+          showToast(`モデルを ${target.dataset.model} に切り替えました`);
+        } else if (action === 'save-ai-settings') {
+          appState.settings.apiKey = document.getElementById('setApiKey').value.trim();
+          appState.settings.model = document.getElementById('setModel').value.trim() || DEFAULT_AI_MODEL;
+          saveState();
+          renderApp();
+          showToast('AI設定を保存しました');
+        } else if (action === 'clear-api-key') {
+          appState.settings.apiKey = '';
+          saveState();
+          renderApp();
+          showToast('APIキーを削除しました');
+        } else if (action === 'test-ai-conn') {
+          appState.settings.apiKey = document.getElementById('setApiKey').value.trim();
+          appState.settings.model = document.getElementById('setModel').value.trim() || DEFAULT_AI_MODEL;
+          saveState();
+          showToast('接続テスト中...');
+          await testGeminiConnection();
+        } else if (action === 'save-profile') {
+          appState.profile = {
+            gender: document.getElementById('profGender').value,
+            age: Number(document.getElementById('profAge').value) || 30,
+            height: Number(document.getElementById('profHeight').value) || 170,
+            weight: Number(document.getElementById('profWeight').value) || 65,
+            targetWeight: Number(document.getElementById('profTargetWeight').value) || 60,
+            goal: document.getElementById('profGoal').value,
+            activity: document.getElementById('profActivity').value
+          };
+          saveState();
+          renderApp();
+          showToast('プロフィールと目標値を更新しました');
+        } else if (action === 'export-json') {
+          const safeData = buildSafeExportPayload();
+          const blob = new Blob([JSON.stringify(safeData, null, 2)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `nutripulse_backup_${getTodayStr()}.json`;
+          a.click();
+          URL.revokeObjectURL(url);
+          showToast('バックアップJSONをダウンロードしました（APIキー・トークンは除外）');
+        } else if (action === 'copy-json') {
+          copyTextToClipboard(JSON.stringify(buildSafeExportPayload()));
+        } else if (action === 'trigger-import') {
+          document.getElementById('importJsonFile').click();
+        } else if (action === 'confirm-reset') {
+          openConfirmResetModal();
+        } else if (action === 'execute-reset') {
+          localStorage.removeItem(STORAGE_KEY);
+          appState = createDefaultState();
+          closeModal();
+          renderApp();
+          showToast('すべてのデータを初期化しました');
+        } else if (action === 'copy-origin') {
+          copyTextToClipboard(window.location.origin || '');
+        } else if (action === 'save-gh-settings') {
+          appState.settings.ghClientId = document.getElementById('setGhClientId').value.trim();
+          appState.settings.ghSyncDays = Number(document.getElementById('setGhSyncDays').value) || 7;
+          saveState();
+          renderApp();
+          showToast('Google Health設定を保存しました');
+        } else if (action === 'connect-gh') {
+          const cidEl = document.getElementById('setGhClientId');
+          if (cidEl) appState.settings.ghClientId = cidEl.value.trim();
+          const daysEl = document.getElementById('setGhSyncDays');
+          if (daysEl) appState.settings.ghSyncDays = Number(daysEl.value) || 7;
+          saveState();
+          uiState.ghSyncLoading = true;
+          renderApp();
+          try {
+            await requestGhAccessToken();
+            const res = await syncGoogleHealthData(false);
+            showToast(`Google Healthに接続し、${res.daysCount}日分を同期しました`);
+          } catch (err) {
+            appState.settings.ghLastError = err.message;
+            saveState();
+            showToast(err.message);
+          } finally {
+            uiState.ghSyncLoading = false;
+            renderApp();
+          }
+        } else if (action === 'sync-gh') {
+          if (!appState.settings.ghClientId) {
+            showToast('設定タブでGoogle OAuthクライアントIDを設定するか、デモ同期をお試しください');
+            return;
+          }
+          uiState.ghSyncLoading = true;
+          renderApp();
+          try {
+            const res = await syncGoogleHealthData(true);
+            showToast(res.errorCount > 0
+              ? `一部取得完了（${res.daysCount}日分更新・一部エラーあり）`
+              : `Google Healthと同期しました（${res.daysCount}日分）`);
+          } catch (err) {
+            appState.settings.ghLastError = err.message;
+            saveState();
+            showToast(err.message);
+          } finally {
+            uiState.ghSyncLoading = false;
+            renderApp();
+          }
+        } else if (action === 'demo-sync-gh') {
+          runDemoGoogleHealthSync();
+        } else if (action === 'disconnect-gh') {
+          appState.settings.ghAccessToken = '';
+          appState.settings.ghTokenExpiry = 0;
+          appState.settings.ghLastError = '';
+          saveState();
+          renderApp();
+          showToast('Google Healthの接続トークンを解除しました');
+        }
+      } catch (err) {
+        showToast(err.message || 'エラーが発生しました');
+      }
+    });
+
+    document.addEventListener('input', e => {
+      if (e.target.id === 'mealTextInput') {
+        mealModalState.text = e.target.value;
+      } else if (e.target.id === 'editMealMult') {
+        const est = document.getElementById('editMealEstKcal');
+        const base = Number(e.target.dataset.basekcal) || 0;
+        const mult = parseFloat(e.target.value);
+        if (est && !isNaN(mult) && mult > 0) {
+          est.textContent = `${Math.round(base * mult)} kcal`;
+        }
+      } else if (e.target.id === 'presetSearchInput') {
+        mealModalState.searchQuery = e.target.value;
+        const listEl = document.querySelector('.preset-list');
+        if (listEl) {
+          const q = mealModalState.searchQuery.trim().toLowerCase();
+          const filtered = FOOD_MASTER.filter(f => !q || f.name.toLowerCase().includes(q) || f.category.includes(q));
+          listEl.innerHTML = filtered.map(f => `
+            <div class="preset-row">
+              <div style="min-width:0;flex:1">
+                <div style="font-weight:700;font-size:13px">${escapeHtml(f.name)}</div>
+                <div style="font-size:11px;color:var(--text-muted)" class="tabular">${f.kcal} kcal ・ P${f.protein}g F${f.fat}g C${f.carb}g</div>
+              </div>
+              <button type="button" class="btn btn-primary btn-sm" data-action="quick-add-food" data-foodid="${f.id}">追加</button>
+            </div>
+          `).join('');
+        }
+      } else if (e.target.id === 'exMinRange' || e.target.id === 'exSelect') {
+        updateExercisePreview();
+      }
+    });
+
+    document.addEventListener('change', async e => {
+      const action = e.target.dataset?.action;
+      if (action === 'toggle-ai-item') {
+        const idx = Number(e.target.dataset.idx);
+        if (mealModalState.result?.items[idx]) {
+          mealModalState.result.items[idx].checked = e.target.checked;
+          renderMealModal();
+        }
+        return;
+      }
+      if (action === 'toggle-gh-active-priority') {
+        appState.settings.ghUseActiveEnergy = e.target.checked;
+        saveState();
+        renderApp();
+        showToast(e.target.checked
+          ? 'Google Healthの実測消費を目標に反映します（二重計上防止）'
+          : 'プロフィール計算の目標＋手入力運動モードに切り替えました');
+        return;
+      }
+
+      if (e.target.id === 'mealPhotoInput' && e.target.files?.[0]) {
+        try {
+          mealModalState.imageObj = await resizeImageToBase64(e.target.files[0]);
+          mealModalState.error = '';
+          renderMealModal();
+        } catch (err) {
+          mealModalState.error = err.message;
+          renderMealModal();
+        }
+      } else if (e.target.id === 'importJsonFile' && e.target.files?.[0]) {
+        const reader = new FileReader();
+        reader.onload = ev => {
+          try {
+            const parsed = JSON.parse(ev.target.result);
+            if (!parsed || typeof parsed !== 'object' || !parsed.logs) {
+              throw new Error('形式が正しくありません');
+            }
+            appState = mergeLoadedState(parsed, appState.settings);
+            saveState();
+            renderApp();
+            showToast('バックアップを復元しました（端末内のAPIキーは保護されました）');
+          } catch (err) {
+            showToast('インポートに失敗しました: ' + err.message);
+          }
+        };
+        reader.readAsText(e.target.files[0]);
+      } else if (e.target.id === 'headerDatePicker' && e.target.value) {
+        uiState.selectedDate = e.target.value;
+        renderApp();
+      }
+    });
+
+    // Header & Bottom Nav static controls
+    document.getElementById('btnPrevDate').addEventListener('click', () => {
+      uiState.selectedDate = shiftDateStr(uiState.selectedDate, -1);
+      renderApp();
+    });
+    document.getElementById('btnNextDate').addEventListener('click', () => {
+      uiState.selectedDate = shiftDateStr(uiState.selectedDate, 1);
+      renderApp();
+    });
+    document.getElementById('btnGoToday').addEventListener('click', () => {
+      uiState.selectedDate = getTodayStr();
+      renderApp();
+    });
+    document.getElementById('btnOpenMealModal').addEventListener('click', () => {
+      openMealModal();
+    });
+    document.querySelectorAll('#bottomNav .nav-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        uiState.activeTab = btn.dataset.tab;
+        renderApp();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+    });
+
+    // Initial Render
+    window.addEventListener('DOMContentLoaded', () => {
+      renderApp();
+    });
+  </script>
+</body>
+</html>
